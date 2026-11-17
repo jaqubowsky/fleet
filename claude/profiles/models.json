@@ -9,7 +9,7 @@
       "thinking": "medium"
     },
     "advisor": {
-      "model": "anthropic/claude-opus-5-5",
+      "model": "anthropic/claude-fable-5-2",
       "thinking": "medium"
     },
     "reviewer": {

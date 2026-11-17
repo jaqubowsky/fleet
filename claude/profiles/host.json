@@ -6,7 +6,7 @@
   "autoMemoryEnabled": false,
   "remoteControlAtStartup": true,
   "skipWorkflowUsageWarning": true,
-  "advisorModel": "claude-opus-5-5",
+  "advisorModel": "claude-fable-5-2",
   "attribution": {
     "sessionUrl": false,
     "commit": "",
