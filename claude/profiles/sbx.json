@@ -54,6 +54,7 @@
   "syncClaudeAiSkills": false,
   "syncClaudeAiPlugins": false,
   "permissions": {
+    "defaultMode": "bypassPermissions",
     "additionalDirectories": ["{{tasks}}"]
   },
   "model": "{{models.sbx}}",
