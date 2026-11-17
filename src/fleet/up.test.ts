@@ -619,6 +619,36 @@ test("up warns and continues when the GitHub token cannot be bound", async () =>
 	assert.ok(io.lines.some((l) => /no GitHub token bound/.test(l)));
 });
 
+test("up logs the claude container in to CodeRabbit with the keychain key on stdin", async () => {
+	const io = fakeIo({
+		...base,
+		"capture sh -c security find-generic-password -s fleet-gh -a coderabbit -w": "cr-key",
+	}, SEATS.claude);
+	await up({ repo, label: "web-1", root: "/root" }, io);
+	const sbx = io.calls.filter((c) => c[0] === "sbx");
+	const at = sbx.findIndex((c) => c.includes('coderabbit auth login --api-key "$(cat)"'));
+	assert.deepEqual(sbx[at], ["sbx", "exec", "-i", "claude-webapp-web-1", "sh", "-c", 'coderabbit auth login --api-key "$(cat)"']);
+	assert.equal(io.sbxOpts[at]?.input, "cr-key");
+	assert.ok(!io.calls.some((c) => c.includes("cr-key")));
+});
+
+test("up skips the CodeRabbit login when the keychain holds no key", async () => {
+	const io = fakeIo(base, SEATS.claude);
+	await up({ repo, label: "web-1", root: "/root" }, io);
+	assert.ok(!io.calls.some((c) => c.includes('coderabbit auth login --api-key "$(cat)"')));
+});
+
+test("up warns and continues when the CodeRabbit login fails", async () => {
+	const io = fakeIo({
+		...base,
+		"capture sh -c security find-generic-password -s fleet-gh -a coderabbit -w": "cr-key",
+		"sbx exec -i claude-webapp-web-1 sh -c coderabbit": new Error("sbx: exit status 1"),
+	}, SEATS.claude);
+	await up({ repo, label: "web-1", root: "/root" }, io);
+	assert.ok(io.lines.some((l) => /CodeRabbit CLI not logged in/.test(l)));
+	assert.ok(!io.lines.some((l) => l.includes("cr-key")));
+});
+
 test("up removes the container when setup fails", async () => {
 	const io = fakeIo({
 		...base,

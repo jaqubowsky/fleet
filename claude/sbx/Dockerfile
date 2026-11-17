@@ -19,6 +19,15 @@ COPY --from=claude-home --chown=agent:agent skills/   /home/agent/.claude/skills
 COPY --from=claude-home --chown=agent:agent agents/   /home/agent/.claude/agents/
 COPY --from=claude-home --chown=agent:agent fleet/    /home/agent/fleet/
 
+ARG CODERABBIT_VERSION=0.9.5
+ARG CODERABBIT_INSTALLER_SHA256=5559c3df63dbf759c4e0b915dee6ce0df15f307b5bcb2ffaa400042064b46232
+
+RUN curl -fsSL https://cli.coderabbit.ai/install.sh -o /tmp/coderabbit-install.sh \
+ && echo "$CODERABBIT_INSTALLER_SHA256  /tmp/coderabbit-install.sh" | sha256sum -c - \
+ && CODERABBIT_VERSION="$CODERABBIT_VERSION" sh /tmp/coderabbit-install.sh </dev/null \
+ && rm /tmp/coderabbit-install.sh \
+ && /home/agent/.local/bin/coderabbit --version
+
 RUN playwright-cli install --skills -g \
  && test -r /home/agent/.claude/skills/playwright-cli/SKILL.md
 

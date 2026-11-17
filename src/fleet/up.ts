@@ -664,6 +664,30 @@ function create(
 		...runbooks,
 		...(h.agentArgs.length ? ["--", ...h.agentArgs] : []),
 	]);
+	if (h.name === "claude") loginCodeRabbit(io, sandbox);
+}
+
+const CODERABBIT_KEY = "coderabbit";
+
+function loginCodeRabbit(io: Io, sandbox: string): void {
+	let key: string;
+	try {
+		key = io.capture("sh", ["-c", keychainRead(CODERABBIT_KEY)], { cwd: io.home, env: {} });
+	} catch {
+		return;
+	}
+	if (!key) return;
+	try {
+		io.sbx(["exec", "-i", sandbox, "sh", "-c", 'coderabbit auth login --api-key "$(cat)"'], {
+			quiet: true,
+			input: key,
+			timeoutMs: 60_000,
+		});
+	} catch (error) {
+		io.log(
+			`${sandbox}: CodeRabbit CLI not logged in (${(error as Error).message.split("\n")[0]}); a review inside fails until keychain:${CODERABBIT_KEY} holds an Agentic API key and the sandbox may reach cli.coderabbit.ai and api.coderabbit.ai`,
+		);
+	}
 }
 
 export function cacheDir(repo: string, kind: Kind, io: Io): string {
