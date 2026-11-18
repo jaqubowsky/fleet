@@ -22,7 +22,7 @@ Exit 0 prints the settled runs and commit status of the head, once CodeRabbit, w
 {{ci.wait}}
 The wait ends by recording the settled state: the runs and the commit status it read, or the finding that ended it.
 
-3. **Read what is fresh**, meaning newer than your last push. Anything older you answered in an earlier round. Read CI as {{refs.ci}} says, naming the repository in every call. A bot that posts a commit status shows in the status of the head beside the Actions runs. CodeRabbit posts none: its findings arrive as review threads and comments.
+3. **Read what is fresh**, meaning newer than your last push. Anything older you answered in an earlier round. Read CI as {{refs.ci}} says, naming the repository in every call. A bot that posts a commit status shows in the status of the head beside the Actions runs. CodeRabbit posts none: its findings arrive as review threads, comments and review bodies. A review body's "Outside diff range comments" and "Nitpick comments" sections hold findings that have no thread, so neither the threads query nor the merge gate ever shows them.
 
 ```bash
 gh api repos/<owner>/<repo>/pulls/<number> --jq '{number, state, head: .head.sha, draft, mergeable}'
@@ -30,6 +30,7 @@ gh run list --repo <owner>/<repo> --commit <head-sha> --json name,status,conclus
 gh api repos/<owner>/<repo>/commits/<head-sha>/status --jq '{state, contexts: [.statuses[] | {context, state, target_url}]}'
 gh api graphql --paginate -f query='query($owner:String!,$repo:String!,$pr:Int!,$endCursor:String){repository(owner:$owner,name:$repo){pullRequest(number:$pr){reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved path line comments(first:10){totalCount nodes{body createdAt author{login}}}}}}}}' -F pr=<number> -f owner=<owner> -f repo=<repo> --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved == false)'
 gh api --paginate repos/<owner>/<repo>/issues/<number>/comments --jq '.[] | {author: .user.login, createdAt: .created_at, body}'
+gh api --paginate repos/<owner>/<repo>/pulls/<number>/reviews --jq '.[] | {id, author: .user.login, submittedAt: .submitted_at, commit: .commit_id, body}'
 git fetch origin && git merge-base --is-ancestor origin/<base> HEAD
 ```
 
@@ -50,7 +51,10 @@ PR #412 round 3, head 03ed324
   PRRT_kwDOabc fixed: the fallback put the whole order discount on the first line; the guard now rejects the order instead.
   PRRT_kwDOdef rejected: the tolerance the bot compares belongs to the renderer, not the importer, and both read 0.01 after this change.
   PRRT_kwDOghi rejected, follow-up: an order with no lines never reaches the importer, whose only caller validates it; a guard here belongs to its own change.
+  review 3456789 importer.ts:88 fixed: an empty currency code now falls back to the order's currency, as the outside-diff finding asked.
 ```
+
+A review-body finding has no thread to answer, so its line carries the review id and the file and line it names; these lines go out as one comment on the pull request.
 
 7. **Commit, push where your seat may, and hand back.** A round that changes what a user sees rechecks the affected acceptance criteria in the running app after its last visible change; open the frames and link the browser report to the new head before calling those criteria passed. A test-only round needs no new browser walk. The number and URL head the round's closing message. A body that has to change is rewritten whole, the way the pull request was opened, and goes through `gh api -X PATCH repos/<owner>/<repo>/pulls/<number> -F body=@<file>`, because `gh pr edit` queries the retired Projects (classic) field and fails. Report commits, fixes, rejections and what still blocks. A round that changed nothing says so.
 
