@@ -208,8 +208,10 @@ export default class FleetChanges extends View {
     cx.spawn(async (cx) => {
       try {
         const files = where.sandbox ? await this.containerChanges(where) : await this.folderChanges(where);
+        const repos = where.sandbox ? await repositoriesOf(where.sandbox).catch(() => []) : [];
         if (place()?.key !== where.key) return;
         this.files = files;
+        this.repos = repos;
         this.error = null;
       } catch (error) {
         this.files = [];
@@ -225,7 +227,6 @@ export default class FleetChanges extends View {
   async containerChanges(where) {
     const r = await fleet(["patch", where.sandbox]);
     if (r.code !== 0) throw new Error(lastLine(r.stderr || r.stdout));
-    this.repos = await repositoriesOf(where.sandbox).catch(() => []);
     this.title = where.sandbox;
     return stanzas(r.stdout);
   }
