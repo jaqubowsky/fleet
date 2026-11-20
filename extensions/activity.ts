@@ -23,13 +23,15 @@ function recorded(file: string): PullRequest[] {
 }
 
 export function recordPullRequest(taskDirectory: string, command: string, output: string): void {
-	const opened = command.includes("gh pr create") ? [...output.matchAll(PULL_REQUEST_URL)].at(-1) : undefined;
-	if (!opened) return;
+	if (!command.includes("gh pr create")) return;
 	const file = join(taskDirectory, PULL_REQUEST);
 	const known = recorded(file);
-	if (known.some((pullRequest) => pullRequest.url === opened[0])) return;
+	const opened = [...output.matchAll(PULL_REQUEST_URL)]
+		.filter((match, i, all) => all.findIndex((other) => other[0] === match[0]) === i && !known.some((pullRequest) => pullRequest.url === match[0]))
+		.map((match) => ({ number: Number(match[1]), url: match[0] }));
+	if (!opened.length) return;
 	mkdirSync(join(taskDirectory, "logs"), { recursive: true });
-	writeFileSync(file, JSON.stringify([...known, { number: Number(opened[1]), url: opened[0] }]));
+	writeFileSync(file, JSON.stringify([...known, ...opened]));
 }
 
 export default function (pi: any) {

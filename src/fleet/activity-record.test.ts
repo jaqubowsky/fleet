@@ -68,10 +68,13 @@ test("every pull request the container opened stays listed, each once, across it
 	created("gh pr create --fill", "https://github.com/acme/api/pull/32\n");
 	created("cd ../web && gh pr create --fill", "https://github.com/acme/web/pull/129\n");
 	created("gh pr create --fill", "https://github.com/acme/api/pull/32\n");
+	created("for r in docs site; do (cd ../$r && gh pr create --fill); done", "https://github.com/acme/docs/pull/7\nhttps://github.com/acme/site/pull/8\n");
 
 	assert.deepEqual(JSON.parse(readFileSync(join(dir, "logs/pull-request.json"), "utf8")), [
 		{ number: 32, url: "https://github.com/acme/api/pull/32" },
 		{ number: 129, url: "https://github.com/acme/web/pull/129" },
+		{ number: 7, url: "https://github.com/acme/docs/pull/7" },
+		{ number: 8, url: "https://github.com/acme/site/pull/8" },
 	]);
 });
 
