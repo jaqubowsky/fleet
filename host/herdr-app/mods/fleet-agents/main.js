@@ -14,8 +14,8 @@ const STATUS_W = 14;
 const TASKS = /\/\.fleet\/tasks\/[^/]+$/;
 const SANDBOX_NAME = /^[A-Za-z0-9][\w.-]*$/;
 const BUSY = "fleet.busy";
-const REFRESH = "fleet.refresh";
-const BUSY_POLL_MS = 2000;
+const ACTIONS = "fleet.actions";
+const ACTION_POLL_MS = 300;
 const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 const FORCE_DOWN = { verb: "down --force", busy: "closing", done: "closed, its unlanded work discarded" };
 const CONTAINER_ACTIONS = {
@@ -110,11 +110,13 @@ function markBusy(sandbox, busy) {
   setShared(BUSY, marks);
 }
 
-async function runContainerAction(sandbox, action) {
+function requestContainerAction(sandbox, action) {
   markBusy(sandbox, action.busy);
+  setShared(ACTIONS, [...(shared(ACTIONS) ?? []), { sandbox, action }]);
+}
+
+async function runContainerAction(sandbox, action) {
   const ran = await exec("zsh", ["-ic", `fleet ${action.verb} ${sandbox}`]);
-  markBusy(sandbox, null);
-  setShared(REFRESH, Date.now());
   if (ran.code === 0) {
     notify({ title: `${sandbox} ${action.done}`, level: "success", timeout: 4000 });
     return;
@@ -158,11 +160,21 @@ export default class Agents extends View {
     cx.timer.every(30000, (cx) => cx.notify());
     this.loadFleet(cx);
     cx.timer.every(PULL_REQUEST_POLL_MS, (cx) => this.loadFleet(cx));
-    this.loaded = 0;
     setShared(BUSY, {});
-    cx.timer.every(BUSY_POLL_MS, (cx) => {
-      if ((shared(REFRESH) ?? 0) > this.loaded) this.loadFleet(cx);
-    });
+    setShared(ACTIONS, []);
+    cx.timer.every(ACTION_POLL_MS, (cx) => this.runQueued(cx));
+  }
+
+  runQueued(cx) {
+    const queued = shared(ACTIONS) ?? [];
+    if (!queued.length) return;
+    setShared(ACTIONS, []);
+    for (const { sandbox, action } of queued)
+      cx.spawn(async (cx) => {
+        await runContainerAction(sandbox, action);
+        await this.reload(cx);
+        markBusy(sandbox, null);
+      });
   }
 
   busy(t, sandbox) {
@@ -174,23 +186,24 @@ export default class Agents extends View {
   }
 
   loadFleet(cx) {
-    this.loaded = Date.now();
-    cx.spawn(async (cx) => {
-      const stopped = await stoppedSandboxes().catch(() => []);
-      const tasks = [...new Set([...terminals().map((t) => t.labels?.["fleet.task"]), ...stopped.map((s) => s.task)].filter(Boolean))];
-      const found = new Map();
-      for (const task of tasks) {
-        const pullRequests = await pullRequestsOf(task).catch(() => []);
-        if (pullRequests.length) found.set(task, pullRequests);
-      }
-      const urls = (prs) => (prs ?? []).map((pr) => pr.url).join();
-      const same = found.size === this.pullRequests.size && [...found].every(([task, prs]) => urls(this.pullRequests.get(task)) === urls(prs))
-        && stopped.map((s) => s.name).join() === this.stopped.map((s) => s.name).join();
-      if (same) return;
-      this.pullRequests = found;
-      this.stopped = stopped;
-      cx.notify();
-    });
+    cx.spawn((cx) => this.reload(cx));
+  }
+
+  async reload(cx) {
+    const stopped = await stoppedSandboxes().catch(() => []);
+    const tasks = [...new Set([...terminals().map((t) => t.labels?.["fleet.task"]), ...stopped.map((s) => s.task)].filter(Boolean))];
+    const found = new Map();
+    for (const task of tasks) {
+      const pullRequests = await pullRequestsOf(task).catch(() => []);
+      if (pullRequests.length) found.set(task, pullRequests);
+    }
+    const urls = (prs) => (prs ?? []).map((pr) => pr.url).join();
+    const same = found.size === this.pullRequests.size && [...found].every(([task, prs]) => urls(this.pullRequests.get(task)) === urls(prs))
+      && stopped.map((s) => s.name).join() === this.stopped.map((s) => s.name).join();
+    if (same) return;
+    this.pullRequests = found;
+    this.stopped = stopped;
+    cx.notify();
   }
 
   stoppedRow(t, s) {
@@ -342,7 +355,7 @@ export default class Agents extends View {
         .hover((el) => el.bg(t.hover))
         .on_click(() => {
           closeOverlay(props().overlay);
-          runContainerAction(sandbox, action);
+          requestContainerAction(sandbox, action);
         })
         .child(action.label)));
   }
@@ -376,7 +389,7 @@ export default class Agents extends View {
         .child(button("force-cancel", "Cancel", t.foreground, () => closeOverlay(props().overlay)))
         .child(button("force-down", "Close and discard", t.blocked, () => {
           closeOverlay(props().overlay);
-          runContainerAction(sandbox, FORCE_DOWN);
+          requestContainerAction(sandbox, FORCE_DOWN);
         })));
   }
 
