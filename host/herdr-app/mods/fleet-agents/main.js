@@ -13,15 +13,19 @@ const META_W = 30;
 const STATUS_W = 14;
 const TASKS = /\/\.fleet\/tasks\/[^/]+$/;
 const SANDBOX_NAME = /^[A-Za-z0-9][\w.-]*$/;
-const FORCE_DOWN = { verb: "down --force", done: "closed, its unlanded work discarded" };
+const BUSY = "fleet.busy";
+const REFRESH = "fleet.refresh";
+const BUSY_POLL_MS = 2000;
+const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+const FORCE_DOWN = { verb: "down --force", busy: "closing", done: "closed, its unlanded work discarded" };
 const CONTAINER_ACTIONS = {
   running: [
-    { verb: "stop", label: "Stop", done: "stopped" },
-    { verb: "down", label: "Close", done: "closed" },
+    { verb: "stop", label: "Stop", busy: "stopping", done: "stopped" },
+    { verb: "down", label: "Close", busy: "closing", done: "closed" },
   ],
   stopped: [
-    { verb: "start", label: "Start", done: "started" },
-    { verb: "down", label: "Close", done: "closed" },
+    { verb: "start", label: "Start", busy: "starting", done: "started" },
+    { verb: "down", label: "Close", busy: "closing", done: "closed" },
   ],
 };
 
@@ -99,8 +103,18 @@ async function pullRequestsOf(task) {
   return (Array.isArray(read) ? read : [read]).map(validPullRequest).filter(Boolean);
 }
 
+function markBusy(sandbox, busy) {
+  const marks = { ...(shared(BUSY) ?? {}) };
+  if (busy) marks[sandbox] = busy;
+  else delete marks[sandbox];
+  setShared(BUSY, marks);
+}
+
 async function runContainerAction(sandbox, action) {
+  markBusy(sandbox, action.busy);
   const ran = await exec("zsh", ["-ic", `fleet ${action.verb} ${sandbox}`]);
+  markBusy(sandbox, null);
+  setShared(REFRESH, Date.now());
   if (ran.code === 0) {
     notify({ title: `${sandbox} ${action.done}`, level: "success", timeout: 4000 });
     return;
@@ -144,9 +158,23 @@ export default class Agents extends View {
     cx.timer.every(30000, (cx) => cx.notify());
     this.loadFleet(cx);
     cx.timer.every(PULL_REQUEST_POLL_MS, (cx) => this.loadFleet(cx));
+    this.loaded = 0;
+    setShared(BUSY, {});
+    cx.timer.every(BUSY_POLL_MS, (cx) => {
+      if ((shared(REFRESH) ?? 0) > this.loaded) this.loadFleet(cx);
+    });
+  }
+
+  busy(t, sandbox) {
+    const busy = shared(BUSY)?.[sandbox];
+    if (!busy) return [];
+    return [h_flex().flex_none().gap(4).items_center().text_size(11).text_color(t.muted)
+      .child(div().frames(SPINNER, 80))
+      .child(`${busy}…`)];
   }
 
   loadFleet(cx) {
+    this.loaded = Date.now();
     cx.spawn(async (cx) => {
       const stopped = await stoppedSandboxes().catch(() => []);
       const tasks = [...new Set([...terminals().map((t) => t.labels?.["fleet.task"]), ...stopped.map((s) => s.task)].filter(Boolean))];
@@ -184,6 +212,8 @@ export default class Agents extends View {
       .child(h_flex().flex_1().min_w(0).gap(5).items_center()
         .child(div().flex_none().max_w(120).truncate().text_color(t.muted).child(s.space_name))
         .child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${s.name}`)))
+      .when(Boolean(shared(BUSY)?.[s.name]), (el) => el.opacity(0.6))
+      .children(this.busy(t, s.name))
       .children(this.pullRequestPills(t, s, pullRequests))
       .child(div().w(META_W + STATUS_W + 9).flex_none());
   }
@@ -552,6 +582,8 @@ export default class Agents extends View {
           .child(div().flex_none().max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
           .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
         .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
+        .when(Boolean(sandbox && shared(BUSY)?.[sandbox]), (el) => el.opacity(0.6))
+        .children(sandbox ? this.busy(t, sandbox) : [])
         .children(this.pullRequestPills(t, a, pullRequests))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .child(h_flex().w(META_W).flex_none().justify_end()
