@@ -317,6 +317,32 @@ test("a sandbox mirror that moved past what was landed is no anchor", (t) => {
 	assert.equal(f.git(f.repos[0].repo, "rev-parse", "refs/sandboxes/pi-a/task"), next);
 });
 
+test("a host branch that a rebase merge already put on main gives way to the container's new work", (t) => {
+	const f = fixture(t, ["one"]);
+	land(f.input(), f.io);
+	const host = f.repos[0].repo;
+	f.commit(host, "other work on main");
+	f.git(host, "cherry-pick", "--quiet", "task");
+	f.git(host, "push", "--quiet", "origin", "main");
+	f.git(f.guests[0], "fetch", "--quiet", "origin");
+	f.git(f.guests[0], "reset", "--quiet", "--hard", "origin/main");
+	const next = f.commit(f.guests[0], "next slice in one");
+
+	land(f.input(), f.io);
+
+	assert.equal(f.git(host, "rev-parse", "task^{tree}"), f.git(f.guests[0], "rev-parse", `${next}^{tree}`));
+	assert.equal(f.landed(0), next);
+});
+
+test("a host branch with commits main lacks still stops a land the container's history does not descend from", (t) => {
+	const f = fixture(t, ["one"]);
+	land(f.input(), f.io);
+	f.git(f.guests[0], "reset", "--quiet", "--hard", "origin/main");
+	f.commit(f.guests[0], "unrelated work in one");
+
+	assert.throws(() => land(f.input(), f.io), /descends neither/);
+});
+
 test("a push refused on the second repository resumes on rerun, never forced", (t) => {
 	const f = fixture(t, ["one", "two"], { owner: "acme" });
 	const hook = join(f.root, "origin-two.git", "hooks", "pre-receive");

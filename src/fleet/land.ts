@@ -296,11 +296,17 @@ function preflight(landing: Landing, input: LandInput, io: Io): Move {
 	const landed =
 		recorded ||
 		(forward ? "" : mirrored(entry.repo, input.sandbox, branch, host, io));
-	if (!forward && !(landed && isAncestor(entry.repo, landed, incoming, io)))
+	const anchored = forward || Boolean(landed && isAncestor(entry.repo, landed, incoming, io));
+	if (!anchored && !onBase(entry.repo, host, `origin/${entry.base}`, io))
 		throw new Error(
 			`${entry.name}: ${branch} in the container descends neither from ${branch} here nor from what was last landed, so importing it would drop what this repo already holds, signatures included; resync the container with git fetch origin && git reset --hard origin/${branch}, or delete ${branch} here when the container's history is the one you want`,
 		);
-	return { incoming, host, landed, recorded, forward };
+	if (!anchored) io.log(`${entry.name}: ${branch} here holds only commits origin/${entry.base} already has, so the container's ${branch} replaces it`);
+	return { incoming, host, landed, recorded, forward: forward || !anchored };
+}
+
+function onBase(repo: string, branch: string, base: string, io: Io): boolean {
+	return !io.git(["cherry", base, branch], repo).split("\n").some((line) => line.startsWith("+"));
 }
 
 function mirrored(
