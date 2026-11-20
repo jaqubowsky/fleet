@@ -3,15 +3,26 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, readTextFile, exec, knownAgents } from "herdr";
+import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, readTextFile, exec, knownAgents, notify } from "herdr";
 
 const PULL_REQUEST = "logs/pull-request.json";
 const PULL_REQUEST_POLL_MS = 15000;
-const PULL_REQUEST_URL = /^https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/pull\/(\d+)$/;
+const PULL_REQUEST_URL = /^https:\/\/github\.com\/[^/\s]+\/([^/\s]+)\/pull\/(\d+)$/;
 const SANDBOXES = ["-ic", "sbx ls --json"];
 const META_W = 30;
 const STATUS_W = 14;
 const TASKS = /\/\.fleet\/tasks\/[^/]+$/;
+const SANDBOX_NAME = /^[A-Za-z0-9][\w.-]*$/;
+const CONTAINER_ACTIONS = {
+  running: [
+    { verb: "stop", label: "Stop", done: "stopped" },
+    { verb: "down", label: "Close", done: "closed" },
+  ],
+  stopped: [
+    { verb: "start", label: "Start", done: "started" },
+    { verb: "down", label: "Close", done: "closed" },
+  ],
+};
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -76,11 +87,30 @@ function icon(p, size, color) {
   return p.tint ? svg(p.icon).size(size).flex_none().text_color(color) : image(p.icon).w(size).h(size).flex_none();
 }
 
-async function pullRequestOf(task) {
+const validPullRequest = (read) => {
+  const match = PULL_REQUEST_URL.exec(read?.url ?? "");
+  return match && Number(match[2]) > 0 && Number(match[2]) === read.number ? { number: read.number, url: read.url, repo: match[1] } : null;
+};
+
+async function pullRequestsOf(task) {
   const text = await readTextFile(`${task}/${PULL_REQUEST}`).catch(() => null);
-  const read = text ? JSON.parse(text) : null;
-  const number = PULL_REQUEST_URL.exec(read?.url ?? "")?.[1];
-  return number && Number(number) > 0 && Number(number) === read.number ? { number: read.number, url: read.url } : null;
+  const read = text ? JSON.parse(text) : [];
+  return (Array.isArray(read) ? read : [read]).map(validPullRequest).filter(Boolean);
+}
+
+async function runContainerAction(sandbox, action) {
+  const ran = await exec("zsh", ["-ic", `fleet ${action.verb} ${sandbox}`]);
+  if (ran.code === 0) {
+    notify({ title: `${sandbox} ${action.done}`, level: "success", timeout: 4000 });
+    return;
+  }
+  const said = `${ran.stderr}\n${ran.stdout}`.trim().split("\n").filter(Boolean).at(-1) ?? `exit ${ran.code}`;
+  notify({ title: `fleet ${action.verb} ${sandbox} failed`, body: said, level: "error" });
+}
+
+function openContainerMenu(sandbox, state) {
+  if (!SANDBOX_NAME.test(sandbox ?? "")) return;
+  openOverlay({ mod: "fleet-agents", kind: "popup", width: 180, height: 36 + 31 * CONTAINER_ACTIONS[state].length, props: { containerMenu: { sandbox, state } } });
 }
 
 async function stoppedSandboxes() {
@@ -97,7 +127,7 @@ async function stoppedSandboxes() {
 
 export default class Agents extends View {
   init(_props, cx) {
-    if (props()?.sortMenu) return;
+    if (props()?.sortMenu || props()?.containerMenu) return;
     this.folded = new Set();
     // Each agent's last state and when it changed (ms), kept across restarts.
     this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}");
@@ -115,10 +145,11 @@ export default class Agents extends View {
       const tasks = [...new Set([...terminals().map((t) => t.labels?.["fleet.task"]), ...stopped.map((s) => s.task)].filter(Boolean))];
       const found = new Map();
       for (const task of tasks) {
-        const pullRequest = await pullRequestOf(task).catch(() => null);
-        if (pullRequest) found.set(task, pullRequest);
+        const pullRequests = await pullRequestsOf(task).catch(() => []);
+        if (pullRequests.length) found.set(task, pullRequests);
       }
-      const same = found.size === this.pullRequests.size && [...found].every(([task, pr]) => this.pullRequests.get(task)?.url === pr.url)
+      const urls = (prs) => (prs ?? []).map((pr) => pr.url).join();
+      const same = found.size === this.pullRequests.size && [...found].every(([task, prs]) => urls(this.pullRequests.get(task)) === urls(prs))
         && stopped.map((s) => s.name).join() === this.stopped.map((s) => s.name).join();
       if (same) return;
       this.pullRequests = found;
@@ -129,9 +160,13 @@ export default class Agents extends View {
 
   stoppedRow(t, s) {
     const pic = icon(s.program, 16, t.foreground);
-    const pullRequest = this.pullRequests.get(s.task);
+    const pullRequests = this.pullRequests.get(s.task) ?? [];
     return h_flex()
       .id(`ag-${s.name}`)
+      .on_mouse_down("right", (_e, cx) => {
+        cx.stop_propagation();
+        openContainerMenu(s.name, "stopped");
+      })
       .px(8)
       .h(30)
       .flex_none()
@@ -142,15 +177,21 @@ export default class Agents extends View {
       .child(h_flex().flex_1().min_w(0).gap(5).items_center()
         .child(div().flex_none().max_w(120).truncate().text_color(t.muted).child(s.space_name))
         .child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${s.name}`)))
-      .when(Boolean(pullRequest), (el) => el.child(this.pullRequestPill(t, s, pullRequest)))
+      .children(this.pullRequestPills(t, s, pullRequests))
       .child(div().w(META_W + STATUS_W + 9).flex_none());
   }
 
-  pullRequestPill(t, a, pullRequest) {
+  pullRequestPills(t, a, pullRequests) {
+    const many = pullRequests.length > 1;
+    return pullRequests.map((pullRequest) => this.pullRequestPill(t, a, pullRequest, many));
+  }
+
+  pullRequestPill(t, a, pullRequest, many) {
     return div()
-      .id(`pr-${a.address}`)
+      .id(`pr-${a.address}-${pullRequest.number}-${pullRequest.repo}`)
       .flex_none()
-      .w(66)
+      .px(6)
+      .min_w(many ? 0 : 66)
       .h(18)
       .flex()
       .items_center()
@@ -163,12 +204,12 @@ export default class Agents extends View {
       .text_color(t.muted)
       .cursor_pointer()
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
-      .tooltip(pullRequest.url)
+      .tooltip(many ? `${pullRequest.repo} \u00b7 ${pullRequest.url}` : pullRequest.url)
       .on_click((_e, cx) => {
         cx.stop_propagation();
         cx.open_url(pullRequest.url);
       })
-      .child(`PR #${pullRequest.number}`);
+      .child(many ? `#${pullRequest.number}` : `PR #${pullRequest.number}`);
   }
 
   // Stamps agents whose state changed. Done and idle count as one: looking at a
@@ -247,6 +288,28 @@ export default class Agents extends View {
         .when(s.id === on, (el) => el.child(svg("mods/workspace-chrome/check.svg").size(14).flex_none().text_color(t.foreground)))));
   }
 
+  containerMenu(t, { sandbox, state }) {
+    return v_flex()
+      .w_full()
+      .p(5)
+      .bg(t.popover)
+      .text_size(12.8)
+      .child(div().px(8).pt(4).pb(6).text_size(11).text_color(t.dim).truncate().child(sandbox))
+      .children(CONTAINER_ACTIONS[state].map((action) => h_flex()
+        .id(`container-${action.verb}`)
+        .h(31)
+        .px(8)
+        .rounded(7)
+        .items_center()
+        .text_color(action.verb === "down" ? t.blocked : t.foreground)
+        .hover((el) => el.bg(t.hover))
+        .on_click(() => {
+          closeOverlay(props().overlay);
+          runContainerAction(sandbox, action);
+        })
+        .child(action.label)));
+  }
+
   peek(addr) {
     run("terminal.peek", { terminal: addr });
   }
@@ -303,6 +366,7 @@ export default class Agents extends View {
   render(cx) {
     const t = theme();
     if (props()?.sortMenu) return this.sortMenu(t);
+    if (props()?.containerMenu) return this.containerMenu(t, props().containerMenu);
     const collapsed = narrow();
     const sort = sortOf();
     let list = agents();
@@ -372,8 +436,10 @@ export default class Agents extends View {
 
     const row = (a, i, subs = []) => {
       const pic = icon(a.program, 16, t.foreground);
-      const task = all.find((k) => k.address === a.address)?.labels?.["fleet.task"];
-      const pullRequest = task ? this.pullRequests.get(task) : null;
+      const labels = all.find((k) => k.address === a.address)?.labels;
+      const task = labels?.["fleet.task"];
+      const sandbox = labels?.["fleet.sandbox"];
+      const pullRequests = (task && this.pullRequests.get(task)) || [];
       const more = detail.get(a.address);
       // An agent on another machine (`vps/t7`) says which.
       const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
@@ -431,6 +497,10 @@ export default class Agents extends View {
           cx.notify();
         })
         .on_click(() => run("pane.focus", { pane: a.pane }))
+        .when(Boolean(sandbox), (el) => el.on_mouse_down("right", (_e, cx) => {
+          cx.stop_propagation();
+          openContainerMenu(sandbox, "running");
+        }))
         .when(Boolean(pic), el => el.child(div().id(`agent-fold-${a.address}`)
           .when(subs.length > 0, el => el.on_click((_e, cx) => {
             cx.stop_propagation();
@@ -441,7 +511,7 @@ export default class Agents extends View {
           .child(div().flex_none().max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
           .when(full && Boolean(more), el => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
         .when(Boolean(machine), el => el.child(div().text_size(10).text_color(t.dim).child(machine)))
-        .when(Boolean(pullRequest), el => el.child(this.pullRequestPill(t, a, pullRequest)))
+        .children(this.pullRequestPills(t, a, pullRequests))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         .child(h_flex().w(META_W).flex_none().justify_end()
           .when(this.hovered === a.address, el => el.child(pin))

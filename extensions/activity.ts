@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const ACTIVITY = "logs/activity.jsonl";
@@ -11,11 +11,25 @@ export function record(taskDirectory: string, call: { tool: string; ok: boolean;
 	appendFileSync(join(taskDirectory, ACTIVITY), `${JSON.stringify({ at: at.toISOString(), tool: call.tool, ok: call.ok, agent: call.agent ?? "main" })}\n`);
 }
 
+type PullRequest = { number: number; url: string };
+
+function recorded(file: string): PullRequest[] {
+	try {
+		const read: unknown = JSON.parse(readFileSync(file, "utf8"));
+		return Array.isArray(read) ? read : [];
+	} catch {
+		return [];
+	}
+}
+
 export function recordPullRequest(taskDirectory: string, command: string, output: string): void {
 	const opened = command.includes("gh pr create") ? [...output.matchAll(PULL_REQUEST_URL)].at(-1) : undefined;
 	if (!opened) return;
+	const file = join(taskDirectory, PULL_REQUEST);
+	const known = recorded(file);
+	if (known.some((pullRequest) => pullRequest.url === opened[0])) return;
 	mkdirSync(join(taskDirectory, "logs"), { recursive: true });
-	writeFileSync(join(taskDirectory, PULL_REQUEST), JSON.stringify({ number: Number(opened[1]), url: opened[0] }));
+	writeFileSync(file, JSON.stringify([...known, { number: Number(opened[1]), url: opened[0] }]));
 }
 
 export default function (pi: any) {

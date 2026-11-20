@@ -54,7 +54,25 @@ test("pi notes the pull request its gh pr create opened", (t) => {
 
 	handlers.get("tool_result")?.({ toolName: "bash", input: { command: "gh pr create --fill" }, content: [{ type: "text", text: "https://github.com/acme/webapp/pull/2390\n" }], isError: false });
 
-	assert.deepEqual(JSON.parse(readFileSync(join(dir, "logs/pull-request.json"), "utf8")), { number: 2390, url: "https://github.com/acme/webapp/pull/2390" });
+	assert.deepEqual(JSON.parse(readFileSync(join(dir, "logs/pull-request.json"), "utf8")), [{ number: 2390, url: "https://github.com/acme/webapp/pull/2390" }]);
+});
+
+test("every pull request the container opened stays listed, each once, across its repositories", (t) => {
+	const dir = task(t);
+	env(t, { FLEET_ARTIFACTS: dirname(dir), SANDBOX_NAME: basename(dir) });
+	const { handlers, pi } = runtime();
+	activity(pi);
+	const created = (command: string, text: string) =>
+		handlers.get("tool_result")?.({ toolName: "bash", input: { command }, content: [{ type: "text", text }], isError: false });
+
+	created("gh pr create --fill", "https://github.com/acme/api/pull/32\n");
+	created("cd ../web && gh pr create --fill", "https://github.com/acme/web/pull/129\n");
+	created("gh pr create --fill", "https://github.com/acme/api/pull/32\n");
+
+	assert.deepEqual(JSON.parse(readFileSync(join(dir, "logs/pull-request.json"), "utf8")), [
+		{ number: 32, url: "https://github.com/acme/api/pull/32" },
+		{ number: 129, url: "https://github.com/acme/web/pull/129" },
+	]);
 });
 
 test("a pull request another gh command printed is not the container's own", (t) => {
