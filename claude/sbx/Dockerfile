@@ -20,7 +20,7 @@ COPY --from=claude-home --chown=agent:agent agents/   /home/agent/.claude/agents
 COPY --from=claude-home --chown=agent:agent fleet/    /home/agent/fleet/
 
 ARG CODERABBIT_VERSION=0.9.5
-ARG CODERABBIT_INSTALLER_SHA256=5559c3df63dbf759c4e0b915dee6ce0df15f307b5bcb2ffaa400042064b46232
+ARG CODERABBIT_INSTALLER_SHA256=553a113d697cb8c453d8e700b27c187a8d86824c2a7b5e9cec386825f3c464ce
 
 RUN curl -fsSL https://cli.coderabbit.ai/install.sh -o /tmp/coderabbit-install.sh \
  && echo "$CODERABBIT_INSTALLER_SHA256  /tmp/coderabbit-install.sh" | sha256sum -c - \
