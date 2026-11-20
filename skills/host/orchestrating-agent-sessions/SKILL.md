@@ -5,12 +5,12 @@ description: 'Fleet containers: put one up, steer it, read its task directory, l
 
 # Fleet containers
 
-One container per task, with one private clone per `--repo`, in an sbx sandbox. The agent waits in a Herdr app tab; its task directory, `~/.fleet/tasks/<primary repo>/<sandbox>/`, holds the task's state and the skills' work, laid out as {{refs}}. Every repository keeps its runbook at `~/.fleet/tasks/<repo>/runbook`. When this session may steer is in the Fleet section of your rules.
+One container per task, with one private clone per `--repo`, in an sbx sandbox. The agent waits in a Herdr app tab; its task directory, `~/.fleet/tasks/<primary repo>/<sandbox>/`, holds the task's state and the skills' work, laid out as {{refs}}. Every repository keeps its runbook at `~/.fleet/tasks/<repo>/runbook`.
 
 `{{cli}} --help` lists every command and its flags, and each command's output and refusals name the next step. What they leave out:
 
-- A stopped container needs `{{cli}} start` before a steer or exec. `start` restores the saved conversation, not an interrupted tool call or app server. Inspect through `{{cli}} ls` or `{{cli}} peek`: raw `sbx exec` starts a stopped container
-- `{{cli}} down --force` discards work, and only the user runs it
+- `{{cli}} start` restores the saved conversation, not an interrupted tool call or app server. Inspect through `{{cli}} ls` or `{{cli}} peek`: raw `sbx exec` starts a stopped container
+- Only the user runs `{{cli}} down --force`
 - A container `{{cli}} ls` shows `running` and `gone` has lost its tab, and an agent process may still run inside: ask the user before `{{cli}} start`, which opens a new tab and resumes its saved session
 - Once a container's branch is landed, a second branch of it comes home with `git -C <repo> fetch sandbox-<sandbox> <branch>:<branch>` and `git push`
 - A rule or skill change reaches a container through `{{cli}} build` and a new container; a running one keeps the rules it started with
@@ -54,7 +54,7 @@ A report to the user on a change a user sees names the absolute path of the newe
 
 ## Landing
 
-The land line of `{{cli}} profile <repo>` says how a container's branch and pull request reach GitHub and what to steer after. When this session may land is in the Fleet section of your rules. `{{cli}} land` and `{{cli}} down` each run alone, one sandbox name, their flags read from `{{cli}} --help`. A multi-repository land stopped by a declined signature or a rejected push keeps every repository it finished: show that state, then rerun the same command.
+The land line of `{{cli}} profile <repo>` says how a container's branch and pull request reach GitHub and what to steer after. `{{cli}} land` and `{{cli}} down` each run alone, one sandbox name, their flags read from `{{cli}} --help`. A multi-repository land stopped by a declined signature or a rejected push keeps every repository it finished: show that state, then rerun the same command.
 
 The user's word that a container's pull request merged is the word to run `{{cli}} down` on it in the same turn, unless the user or a queued steer keeps work there.
 
