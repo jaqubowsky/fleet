@@ -1,6 +1,6 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar, v_virtual_list, VirtualListScrollHandle } from "gpui-base";
-import { spaces, panes, terminals, layout, exec, readTextFile, settings, theme } from "herdr";
+import { spaces, panes, terminals, layout, exec, readTextFile, settings, theme, home } from "herdr";
 
 const FLEET = ["-ic", 'fleet "$@"', "zsh"];
 const VIEW = "changes";
@@ -18,7 +18,7 @@ const KEYWORDS = new Set(
 const HASH = /\.(py|sh|bash|zsh|ya?ml|toml|nix|rb|conf|ini|env|r|pl)$|(^|\/)(Dockerfile|Makefile|\.gitignore)$/;
 const DASH = /\.sql$/;
 const PLAIN = /\.(md|mdx|txt|rst|csv|log)$/;
-const SIZE = { head: 36, hunk: 24, line: 20, note: 36, end: 6, gap: 10 };
+const SIZE = { head: 36, hunk: 24, line: 20, note: 36, end: 6, gap: 10, repo: 44 };
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -121,11 +121,19 @@ function slice(spans, from, to) {
   return out;
 }
 
-function tree(files) {
+async function repositoriesOf(sandbox) {
+  const text = await readTextFile(`${home()}/.fleet/config/fleet/${sandbox}.json`).catch(() => null);
+  const listed = text ? JSON.parse(text).repositories ?? [] : [];
+  return listed.length > 1 ? listed.map((r) => ({ name: nameOf(r.repo), branch: r.branch })) : [];
+}
+
+const totals = (files) => ({ count: files.length, add: files.reduce((n, f) => n + f.add, 0), del: files.reduce((n, f) => n + f.del, 0) });
+
+function tree(files, prefix) {
   const root = { dirs: new Map(), files: [] };
   for (const f of files) {
     let node = root;
-    for (const part of f.path.split("/").slice(0, -1)) {
+    for (const part of f.path.slice(prefix.length).split("/").slice(0, -1)) {
       if (!node.dirs.has(part)) node.dirs.set(part, { dirs: new Map(), files: [] });
       node = node.dirs.get(part);
     }
@@ -147,7 +155,7 @@ function tree(files) {
     }
     for (const f of node.files) flat.push({ kind: "file", path: f.path, label: nameOf(f.path), depth, file: f });
   };
-  walk(root, 0, "");
+  walk(root, 0, prefix);
   return flat;
 }
 
@@ -162,6 +170,8 @@ export default class FleetChanges extends View {
     this.untracked = new Map();
     this.current = null;
     this.query = "";
+    this.repos = [];
+    this.repo = null;
     this.error = null;
     this.rows = [];
     this.width = 600;
@@ -190,6 +200,8 @@ export default class FleetChanges extends View {
       this.closedDirs = new Set();
       this.untracked = new Map();
       this.current = null;
+      this.repos = [];
+      this.repo = null;
       this.error = null;
       this.build();
     }
@@ -213,6 +225,7 @@ export default class FleetChanges extends View {
   async containerChanges(where) {
     const r = await fleet(["patch", where.sandbox]);
     if (r.code !== 0) throw new Error(lastLine(r.stderr || r.stdout));
+    this.repos = await repositoriesOf(where.sandbox).catch(() => []);
     this.title = where.sandbox;
     return stanzas(r.stdout);
   }
@@ -249,15 +262,35 @@ export default class FleetChanges extends View {
     return this.open.get(f.path) ?? !(f.gone || f.lines === null);
   }
 
+  prefix() {
+    return this.repo ? `${this.repo}/` : "";
+  }
+
+  inRepo(f, name) {
+    return f.path.startsWith(`${name}/`);
+  }
+
   matches(f) {
-    return !this.query || f.path.toLowerCase().includes(this.query);
+    return (!this.repo || this.inRepo(f, this.repo)) && (!this.query || f.path.toLowerCase().includes(this.query));
+  }
+
+  pick(name, cx) {
+    this.repo = name;
+    this.build();
+    cx.notify();
   }
 
   build() {
     const rows = [];
     this.heads = new Map();
+    const sections = !this.repo && this.repos.length > 1;
+    let section = null;
     for (const f of this.files.filter((f) => this.matches(f))) {
-      if (rows.length) rows.push({ kind: "gap", key: `g:${f.path}` });
+      const repo = sections ? this.repos.find((r) => this.inRepo(f, r.name)) : null;
+      if (repo && repo !== section) {
+        section = repo;
+        rows.push({ kind: "repo", key: `r:${repo.name}`, repo, ...totals(this.files.filter((g) => this.inRepo(g, repo.name) && this.matches(g))) });
+      } else if (rows.length) rows.push({ kind: "gap", key: `g:${f.path}` });
       this.heads.set(f.path, rows.length);
       const open = this.isOpen(f);
       rows.push({ kind: "head", key: `h:${f.path}`, file: f, open });
@@ -333,7 +366,8 @@ export default class FleetChanges extends View {
 
   clicked(key, cx) {
     const path = key.slice(2);
-    if (key.startsWith("h:")) this.toggle(path, cx);
+    if (key.startsWith("r:")) this.pick(path, cx);
+    else if (key.startsWith("h:")) this.toggle(path, cx);
     else if (key.startsWith("x:")) this.reveal(path, cx);
   }
 
@@ -364,7 +398,7 @@ export default class FleetChanges extends View {
         h_flex()
           .min_w(0)
           .text_size(12.5)
-          .child(div().min_w(0).truncate().text_color(t.muted).child(dirOf(f.path)))
+          .child(div().min_w(0).truncate().text_color(t.muted).child(dirOf(f.path).slice(this.prefix().length)))
           .child(div().flex_none().text_color(f.gone ? t.muted : t.foreground).child(nameOf(f.path))),
       )
       .when(Boolean(tag), (el) => el.child(div().flex_none().px(6).rounded(4).border_1().border_color(t.border).text_size(10.5).text_color(tag[1]).child(tag[0])))
@@ -374,7 +408,59 @@ export default class FleetChanges extends View {
       .child(div().flex_1());
   }
 
+  repoHead(t, r) {
+    return h_flex()
+      .h_full()
+      .mx(12)
+      .pt(8)
+      .gap(8)
+      .items_center()
+      .cursor_pointer()
+      .child(svg("mods/files/folder.svg").size(14).flex_none().text_color(t.ansi4))
+      .child(div().flex_none().font_semibold().text_color(t.foreground).child(r.repo.name))
+      .child(div().min_w(0).truncate().text_color(t.dim).child(r.repo.branch ?? ""))
+      .child(div().flex_none().text_size(12).text_color(t.dim).child(`${r.count} ${r.count === 1 ? "file" : "files"}`))
+      .child(div().flex_none().text_size(12).text_color(t.ansi2).child(`+${r.add}`))
+      .child(div().flex_none().text_size(12).text_color(t.ansi1).child(`−${r.del}`))
+      .child(div().flex_1());
+  }
+
+  repoBar(t) {
+    const chip = (id, label, detail, on, onClick) => h_flex()
+      .id(id)
+      .h(26)
+      .px(10)
+      .gap(6)
+      .flex_none()
+      .items_center()
+      .rounded(6)
+      .border_1()
+      .border_color(on ? t.accent : t.border)
+      .when(on, (el) => el.bg(t.selected))
+      .cursor_pointer()
+      .hover((el) => el.bg(t.hover))
+      .on_click((_e, cx) => onClick(cx))
+      .child(div().text_color(on ? t.foreground : t.muted).child(label))
+      .when(Boolean(detail), (el) => el.child(div().text_size(11.5).text_color(t.dim).child(detail)));
+    return h_flex()
+      .id("fc-repos")
+      .h(42)
+      .flex_none()
+      .px(14)
+      .gap(6)
+      .items_center()
+      .border_b(1)
+      .border_color(t.border)
+      .overflow_x_scrollbar()
+      .child(chip("fc-repo-all", "All", `${this.repos.length} repos`, !this.repo, (cx) => this.pick(null, cx)))
+      .children(this.repos.map((repo) => {
+        const sum = totals(this.files.filter((f) => this.inRepo(f, repo.name)));
+        return chip(`fc-repo-${repo.name}`, repo.name, `${repo.branch ?? ""} · ${sum.count} · +${sum.add} −${sum.del}`, this.repo === repo.name, (cx) => this.pick(repo.name, cx));
+      }));
+  }
+
   row(t, r) {
+    if (r.kind === "repo") return this.repoHead(t, r);
     if (r.kind === "gap") return div().h(SIZE.gap);
     if (r.kind === "head") return this.head(t, r);
     if (r.kind === "end") return this.card(t, div()).h_full().border_b(1).rounded_b(8);
@@ -460,7 +546,7 @@ export default class FleetChanges extends View {
     const del = this.files.reduce((n, f) => n + f.del, 0);
     const count = this.files.length;
     const shownTree = this.whole >= TREE_FROM;
-    const nodes = tree(this.files.filter((f) => this.matches(f)));
+    const nodes = tree(this.files.filter((f) => this.matches(f)), this.prefix());
     const hidden = (n) => [...this.closedDirs].some((d) => n.path !== d && n.path.startsWith(d));
     const empty = this.error
       ? ["Could not read the changes.", this.error]
@@ -517,6 +603,7 @@ export default class FleetChanges extends View {
           )
           .child(div().flex_1()),
       )
+      .when(!empty && this.repos.length > 1, (el) => el.child(this.repoBar(t)))
       .when(Boolean(empty), (el) =>
         el.child(
           v_flex()
