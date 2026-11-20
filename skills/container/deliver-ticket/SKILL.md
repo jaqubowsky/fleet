@@ -21,7 +21,7 @@ The Plan's slices in order: a failing test first with `tdd`, gate output in `log
 
 3. **Name the goal, the boundaries and the gate.** Before changing the ticket or code, print the three lines your rules require, the done-check with why it is the right command. The first slice's lines head the round opening.
 
-   The acceptance criteria the slice closes are the source of the done-check; if they are not checkable by a command, say so and say what you will observe instead. Each commit is green on its own: the done-check covers the tests of the changed files and every test that imports them, anywhere in the repository. A file inside a workspace package is also imported through the package's name: rebuild the package when its `main` points at build output, then run every test that imports that name, in every workspace. Typecheck and lint cover the whole branch diff, so they run once, alongside the review. This is the check step 5 runs, so name it now, not later.
+   The acceptance criteria the slice closes are the source of the done-check; if they are not checkable by a command, say so and say what you will observe instead. Each commit is green on its own: the done-check covers the tests of the changed files and every test that imports them, anywhere in the repository. A file inside a workspace package is also imported through the package's name: rebuild the package when its `main` points at build output, then run every test that imports that name, in every workspace. Lint covers the whole branch diff, so it runs once, alongside the review, and typecheck once, when the branch leaves the container. This is the check step 5 runs, so name it now, not later.
 
    Then name the acceptance line most likely to be false and make the check that would catch it the first red of step 4: a suite that only passes is not evidence.
 
@@ -51,7 +51,8 @@ Each check runs once, where it is cheapest:
 | `simplicity-pass` over the whole branch, its edits in their own commit | after the last slice's commit | 1 |
 | Branch update, by the method `## Merge method` in `project.md` names | after the simplicity pass | 1, never repeated by a later session |
 | Independent review of the whole branch, `two-axis-review` | after the branch update | 1 |
-| Typecheck and lint of changed files | alongside the review, with no app running | 1 |
+| Lint of changed files | alongside the review, with no app running | 1 |
+| Typecheck of changed files | after the last commit, right before the branch leaves the container, with no app running | 1 each time it leaves |
 | Tests of affected packages, when a slice changed a file no test imports, such as test setup, config or a global mock | alongside the review, with no app running; on the base only the files that failed | 1 |
 | Review fixes | one batch, each with its own test | 1 |
 | End-to-end suite, where the project has one | the changed path's specs after its slice; the full suite on the final tree | 1 per slice, plus 1 |

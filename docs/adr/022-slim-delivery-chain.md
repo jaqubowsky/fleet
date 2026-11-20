@@ -24,7 +24,9 @@ The added lines of those 86 tasks, about 69 thousand lines of TypeScript, held n
 
 ## Decision
 
-The chain of a delivery is: analysis, the Plan's approval, the slices, the simplicity pass, the branch update, one review with typecheck and lint alongside it, the review fixes, one walk of the running app, the pull request.
+The chain of a delivery is: analysis, the Plan's approval, the slices, the simplicity pass, the branch update, one review with lint alongside it, the review fixes, one walk of the running app, one typecheck of the changed files right before the branch leaves the container, the pull request.
+
+- Typecheck runs only when the branch leaves the container, once per push or hand-over. In flowMEE, from 6 to 20 November 2026, a rule that reran typecheck after every change that followed a passed check gave 505 runs over 44 sessions, 16 of 47.6 hours of tool time, and 47 of them ran out of memory.
 
 - Skill `analysis-page` and its template are removed. The person and the host read `analysis.md`.
 - One review per run. The rule that reviewed every unreviewed commit before the branch left the container is removed; a later round that changes what the code decides still gets its own review. A further review on the host runs on the user's word.
