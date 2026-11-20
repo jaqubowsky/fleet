@@ -13,6 +13,7 @@ const META_W = 30;
 const STATUS_W = 14;
 const TASKS = /\/\.fleet\/tasks\/[^/]+$/;
 const SANDBOX_NAME = /^[A-Za-z0-9][\w.-]*$/;
+const FORCE_DOWN = { verb: "down --force", done: "closed, its unlanded work discarded" };
 const CONTAINER_ACTIONS = {
   running: [
     { verb: "stop", label: "Stop", done: "stopped" },
@@ -104,7 +105,13 @@ async function runContainerAction(sandbox, action) {
     notify({ title: `${sandbox} ${action.done}`, level: "success", timeout: 4000 });
     return;
   }
-  const said = `${ran.stderr}\n${ran.stdout}`.trim().split("\n").filter(Boolean).at(-1) ?? `exit ${ran.code}`;
+  const lines = `${ran.stderr}\n${ran.stdout}`.trim().split("\n").filter(Boolean);
+  const refusal = lines.find((line) => line.includes("pass --force"));
+  if (action.verb === "down" && refusal) {
+    openOverlay({ mod: "fleet-agents", kind: "dialog", modal: true, width: 440, height: 210, props: { forceDown: { sandbox, reason: refusal } } });
+    return;
+  }
+  const said = lines.at(-1) ?? `exit ${ran.code}`;
   notify({ title: `fleet ${action.verb} ${sandbox} failed`, body: said, level: "error" });
 }
 
@@ -127,7 +134,7 @@ async function stoppedSandboxes() {
 
 export default class Agents extends View {
   init(_props, cx) {
-    if (props()?.sortMenu || props()?.containerMenu) return;
+    if (props()?.sortMenu || props()?.containerMenu || props()?.forceDown) return;
     this.folded = new Set();
     // Each agent's last state and when it changed (ms), kept across restarts.
     this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}");
@@ -310,6 +317,39 @@ export default class Agents extends View {
         .child(action.label)));
   }
 
+  forceDown(t, { sandbox, reason }) {
+    const button = (id, label, color, onClick) => div()
+      .id(id)
+      .h(30)
+      .px(12)
+      .flex()
+      .items_center()
+      .rounded(7)
+      .border_1()
+      .border_color(t.border)
+      .text_color(color)
+      .cursor_pointer()
+      .hover((el) => el.bg(t.hover))
+      .on_click(onClick)
+      .child(label);
+    return v_flex()
+      .size_full()
+      .p(18)
+      .gap(10)
+      .bg(t.popover)
+      .text_size(13)
+      .child(div().font_semibold().text_color(t.foreground).child(`Close ${sandbox} anyway?`))
+      .child(div().text_size(12).text_color(t.muted).child(reason))
+      .child(div().text_size(12).text_color(t.blocked).child("Closing discards that work for good: it is not on the host or on GitHub."))
+      .child(div().flex_1())
+      .child(h_flex().gap(8).justify_end()
+        .child(button("force-cancel", "Cancel", t.foreground, () => closeOverlay(props().overlay)))
+        .child(button("force-down", "Close and discard", t.blocked, () => {
+          closeOverlay(props().overlay);
+          runContainerAction(sandbox, FORCE_DOWN);
+        })));
+  }
+
   peek(addr) {
     run("terminal.peek", { terminal: addr });
   }
@@ -367,6 +407,7 @@ export default class Agents extends View {
     const t = theme();
     if (props()?.sortMenu) return this.sortMenu(t);
     if (props()?.containerMenu) return this.containerMenu(t, props().containerMenu);
+    if (props()?.forceDown) return this.forceDown(t, props().forceDown);
     const collapsed = narrow();
     const sort = sortOf();
     let list = agents();
