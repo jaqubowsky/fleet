@@ -1819,6 +1819,21 @@ test("a pi variant image overrides the kit's image, and pi without one keeps the
 	assert.ok(!run(kit).includes("-t"), run(kit).join(" "));
 });
 
+test("only pi's v2 kit takes the v1 mixin that closes the ssh agent, since sbx refuses it beside claude's v3 kit", async () => {
+	const pi = fakeIo(base, SEATS.pi);
+	const claude = fakeIo(base, SEATS.claude);
+
+	await up({ repo, label: "web-1", root: "/root" }, pi);
+	await up({ repo, label: "web-1", root: "/root" }, claude);
+
+	const kits = (io: ReturnType<typeof fakeIo>) => {
+		const run = io.calls.find((c) => c[0] === "sbx" && c[1] === "run")!;
+		return run.flatMap((arg, i) => (run[i - 1] === "--kit" ? [arg] : []));
+	};
+	assert.deepEqual(kits(pi), ["/root/host/kits/no-ssh-agent"]);
+	assert.deepEqual(kits(claude), []);
+});
+
 test("up refuses a variant image of another agent before anything exists", async () => {
 	const claude = fakeIo(base, SEATS.claude);
 

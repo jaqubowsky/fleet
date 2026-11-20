@@ -19,6 +19,7 @@ export type Kind = {
 	image: string;
 	sbxFlags: string[];
 	kitImage?: string;
+	mixins: string[];
 	env: string[];
 	agentSpec(root: string): string;
 	agentArgs: string[];
@@ -50,6 +51,7 @@ export const KINDS: Record<AgentName, Kind> = {
 		image: "my-pi:v1",
 		sbxFlags: ["--skills=off"],
 		kitImage: "pi/kits/pi/spec.yaml",
+		mixins: ["host/kits/no-ssh-agent"],
 		env: [],
 		agentSpec: (root) => `${root}/pi/kits/pi`,
 		agentArgs: ["--approve"],
@@ -87,6 +89,7 @@ export const KINDS: Record<AgentName, Kind> = {
 		prefix: "claude-",
 		image: "my-claude:v1",
 		sbxFlags: ["--skills=off"],
+		mixins: [],
 		env: ["FORCE_COLOR=3"],
 		agentSpec: () => "claude",
 		agentArgs: [],

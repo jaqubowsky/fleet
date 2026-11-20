@@ -646,8 +646,7 @@ function create(
 		...[...h.env, ...forwarded].flatMap((entry) => ["-e", entry]),
 
 		...(h.sessionEnv ? ["-e", `${h.sessionEnv}=${task}/logs/sessions`] : []),
-		"--kit",
-		`${input.root}/host/kits/no-ssh-agent`,
+		...h.mixins.flatMap((mixin) => ["--kit", `${input.root}/${mixin}`]),
 		...(codex && h.codex
 			? [
 					"--kit-arg",
