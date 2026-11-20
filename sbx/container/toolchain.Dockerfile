@@ -1,5 +1,5 @@
 ARG NODE_MAJOR=24
-ARG NODE_VERSION=24.22.2-1nodesource1
+ARG NODE_VERSION=24.22.3-1nodesource1
 ARG NODESOURCE_GPG_SHA256=7a96b125f721c99e07d3f45b279adbd6884ec4f3f06750f6b54df40cfae36836
 ARG NPM_VERSION=12.2.2
 ARG TYPESCRIPT_VERSION=6.0.3
@@ -42,7 +42,7 @@ RUN case "$(dpkg --print-architecture)" in \
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/usr/local/share/ms-playwright
 
-ARG PLAYWRIGHT_CLI_VERSION=0.1.23
+ARG PLAYWRIGHT_CLI_VERSION=0.1.24
 
 RUN sudo -H npm install -g --prefix /usr/local/share/npm-global "@playwright/cli@$PLAYWRIGHT_CLI_VERSION" \
  && sudo -E HOME=/root /usr/local/share/npm-global/bin/playwright-cli install-browser --with-deps chromium \
@@ -88,7 +88,7 @@ ENV BASH_ENV=/etc/fnm-bash-env.sh
 ENV LANG=C.UTF-8
 ENV NODE_NO_WARNINGS=1
 
-ARG JSCPD_VERSION=5.4.2
+ARG JSCPD_VERSION=5.4.3
 
 RUN sudo -H npm install -g --prefix /usr/local/share/npm-global "jscpd@$JSCPD_VERSION" \
  && jscpd --version
