@@ -63,6 +63,20 @@ test("a subject that carries a ticket id is refused, wherever the id sits", () =
 	}
 });
 
+test("a commit message the guard cannot read is refused for not being literal, not for its format", () => {
+	for (const command of [
+		'git commit -q -m "$msg"',
+		'git commit -m "${subject}"',
+		'git commit -m "$(cat message.txt)"',
+		'c(){ msg="$1"; shift; git add -A -- "$@" && git commit -q -m "$msg"; }\nc "fix: add a dry run" src/a.ts',
+	]) {
+		const reason = commitFormatRefusal(command) ?? "";
+
+		assert.match(reason, /reads only a literal message/, command);
+		assert.doesNotMatch(reason, /conventional type/, command);
+	}
+});
+
 test("the host policy sends a sandbox stop through fleet stop, which keeps its tab and its stopped state", () => {
 	for (const command of [
 		"sbx stop claude-flowmee-flo-1781",
