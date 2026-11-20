@@ -84,7 +84,8 @@ export function commitFormatRefusal(command: string): string | undefined {
 		.map(gitCall)
 		.filter((call) => call?.subcommand === "commit");
 	const substituted = /\$\(|`/.test(command);
-	if (commits.some((call) => commitMessages(call!.args)?.some((message) => EXPANSION.test(message) || (substituted && message === ""))))
+	const expanded = (message: string) => (EXPANSION.test(message) && !command.includes(`'${message}'`)) || (substituted && message === "");
+	if (commits.some((call) => commitMessages(call!.args)?.some(expanded)))
 		return "The guard reads only a literal message, so a variable, a command substitution or a helper function in `-m` is refused. Run one `git commit -m '<message>'` per commit, each message written out as one line, `type(scope): subject`.";
 	const bad = commits.some((call) => {
 			const messages = commitMessages(call!.args);
