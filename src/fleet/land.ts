@@ -162,12 +162,9 @@ export function land(input: LandInput, io: Io): void {
 				throw new Error(
 					`${entry.name}: ${refs}/landed already anchors the recorded branch ${entry.branch}; --branch would move that anchor, so land without it`,
 				);
-		const url = io.git(
-			["remote", "get-url", `sandbox-${input.sandbox}`],
-			entries[0].repo,
-		);
+		const remote = sandboxRemote(input.sandbox, entries[0].repo, io);
 		for (const landing of working)
-			fetch(landing, url, input.push === true || Boolean(input.base), io);
+			fetch(landing, remote, input.push === true || Boolean(input.base), io);
 		const moves = working.map((landing) => preflight(landing, input, io));
 		if (input.base && manifest) {
 			saveRepositories(input.sandbox, manifest.task, manifest, io);
@@ -216,13 +213,30 @@ function probed(input: LandInput, io: Io): Entry {
 	};
 }
 
+type SandboxRemote = { url: string; uploadPack: string };
+
+function sandboxRemote(sandbox: string, repo: string, io: Io): SandboxRemote {
+	const name = `sandbox-${sandbox}`;
+	return {
+		url: io.git(["remote", "get-url", name], repo),
+		uploadPack: io.git(
+			["config", "--default", "", "--get", `remote.${name}.uploadpack`],
+			repo,
+		),
+	};
+}
+
 function fetch(
 	landing: Landing,
-	url: string,
+	{ url, uploadPack }: SandboxRemote,
 	fetchesBase: boolean,
 	io: Io,
 ): void {
 	const { entry, branch } = landing;
+	if (uploadPack && entry.served)
+		throw new Error(
+			`${entry.name}: sbx upload-pack serves only the primary repository, so this one cannot be fetched from the sandbox`,
+		);
 	io.git(
 		[
 			"-c",
@@ -231,6 +245,7 @@ function fetch(
 			"--quiet",
 			"--no-tags",
 			"--no-recurse-submodules",
+			...(uploadPack ? ["--upload-pack", uploadPack] : []),
 			`${url}${entry.served}`,
 			`+refs/heads/${branch}:${landing.refs}/incoming`,
 		],

@@ -269,6 +269,34 @@ test("two repositories land through the daemon into their branches and anchors w
 	assert.ok(f.io.lines.some((line) => /--sign/.test(line)));
 });
 
+function serveThroughUploadPack(f: ReturnType<typeof fixture>) {
+	const guest = f.git(f.repos[0].repo, "remote", "get-url", "sandbox-pi-a");
+	const script = join(f.root, "upload-pack.sh");
+	writeFileSync(script, `#!/bin/sh\nexec git-upload-pack "${guest}"\n`);
+	chmodSync(script, 0o755);
+	f.git(f.repos[0].repo, "remote", "set-url", "sandbox-pi-a", "/sandbox/pi-a");
+	f.git(f.repos[0].repo, "config", "remote.sandbox-pi-a.uploadpack", `'${script}'`);
+}
+
+test("a sandbox served by its remote's upload-pack command lands", (t) => {
+	const f = fixture(t, ["one"], { owner: "acme" });
+	serveThroughUploadPack(f);
+
+	land(f.input(), f.io);
+
+	assert.equal(f.tip(0), f.git(f.guests[0], "rev-parse", "HEAD"));
+});
+
+test("a repository the sandbox's upload-pack command cannot serve is refused before any branch moves", (t) => {
+	const f = fixture(t, ["one", "two"], { owner: "acme" });
+	serveThroughUploadPack(f);
+
+	assert.throws(() => land(f.input(), f.io), /acme\/two: .*serves only the primary repository/);
+
+	f.absent(0);
+	f.absent(1);
+});
+
 test("a container commit after a signed land is re-created alone on the signed branch", (t) => {
 	const f = fixture(t, ["one", "two"]);
 	land(f.input(), f.io);
