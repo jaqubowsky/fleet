@@ -100,7 +100,7 @@ exec ssh-keygen "$@"
 		join(root, "gitconfig"),
 		`[user]\n\tname = fixture\n\temail = fixture@example.invalid\n\tsigningkey = ${key}\n[gpg]\n\tformat = ssh\n[gpg "ssh"]\n\tprogram = ${signer}\n\tallowedSignersFile = ${join(root, "allowed")}\n[commit]\n\tgpgsign = false\n[init]\n\tdefaultBranch = main\n`,
 	);
-	const env = {
+	const env: NodeJS.ProcessEnv = {
 		...process.env,
 		GIT_CONFIG_GLOBAL: join(root, "gitconfig"),
 		GIT_CONFIG_NOSYSTEM: "1",
@@ -157,7 +157,19 @@ exec ssh-keygen "$@"
 			served: index === 0 ? "" : `/.git/fleet-repos/${name}.git`,
 		};
 	});
-	git(repos[0].repo, "remote", "add", "sandbox-pi-a", primary);
+	const sbx = join(root, "bin", "sbx");
+	mkdirSync(dirname(sbx));
+	writeFileSync(
+		sbx,
+		`#!/bin/sh
+[ "$1 $2 $3 $4" = "exec -i pi-a git-upload-pack" ] || exit 125
+path=$5
+[ "$path" = "${repos[0].repo}" ] && path="${primary}"
+exec git-upload-pack "$path"
+`,
+	);
+	chmodSync(sbx, 0o755);
+	env.PATH = `${dirname(sbx)}:${process.env.PATH}`;
 	const io = fakeIo({ "read /root/host/repos.json": SAMPLE_PROFILES });
 	io.home = root;
 	io.tmp = root;
@@ -253,7 +265,7 @@ test("a signature declined on the second repository resumes on rerun without ask
 		assert.equal(f.landed(index), f.git(f.guests[index], "rev-parse", "HEAD"));
 });
 
-test("two repositories land through the daemon into their branches and anchors without touching a host checkout", (t) => {
+test("two repositories land from their own sandbox clones into their branches and anchors without touching a host checkout", (t) => {
 	const f = fixture(t, ["one", "two"], { owner: "acme" });
 
 	land(f.input(), f.io);
@@ -267,34 +279,6 @@ test("two repositories land through the daemon into their branches and anchors w
 	}
 	assert.equal(f.signatures(), 0);
 	assert.ok(f.io.lines.some((line) => /--sign/.test(line)));
-});
-
-function serveThroughUploadPack(f: ReturnType<typeof fixture>) {
-	const guest = f.git(f.repos[0].repo, "remote", "get-url", "sandbox-pi-a");
-	const script = join(f.root, "upload-pack.sh");
-	writeFileSync(script, `#!/bin/sh\nexec git-upload-pack "${guest}"\n`);
-	chmodSync(script, 0o755);
-	f.git(f.repos[0].repo, "remote", "set-url", "sandbox-pi-a", "/sandbox/pi-a");
-	f.git(f.repos[0].repo, "config", "remote.sandbox-pi-a.uploadpack", `'${script}'`);
-}
-
-test("a sandbox served by its remote's upload-pack command lands", (t) => {
-	const f = fixture(t, ["one"], { owner: "acme" });
-	serveThroughUploadPack(f);
-
-	land(f.input(), f.io);
-
-	assert.equal(f.tip(0), f.git(f.guests[0], "rev-parse", "HEAD"));
-});
-
-test("a repository the sandbox's upload-pack command cannot serve is refused before any branch moves", (t) => {
-	const f = fixture(t, ["one", "two"], { owner: "acme" });
-	serveThroughUploadPack(f);
-
-	assert.throws(() => land(f.input(), f.io), /acme\/two: .*serves only the primary repository/);
-
-	f.absent(0);
-	f.absent(1);
 });
 
 test("a container commit after a signed land is re-created alone on the signed branch", (t) => {
@@ -337,7 +321,7 @@ test("a sandbox mirror that moved past what was landed is no anchor", (t) => {
 	const signed = f.tip(0);
 	f.git(f.repos[0].repo, "update-ref", "-d", "refs/fleet/pi-a/one/landed");
 	const next = f.commit(f.guests[0], "more work in one");
-	f.git(f.repos[0].repo, "fetch", "--quiet", "sandbox-pi-a", `+task:refs/sandboxes/pi-a/task`);
+	f.git(f.repos[0].repo, "fetch", "--quiet", f.guests[0], `+task:refs/sandboxes/pi-a/task`);
 	f.commit(f.guests[0], "even more work in one");
 
 	assert.throws(() => land(f.input(), f.io), /descends neither/);
