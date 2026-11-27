@@ -62,6 +62,8 @@ if (
 					task,
 					input.tool_input?.command ?? "",
 					input.tool_response?.stdout ?? "",
+					undefined,
+					input.cwd,
 				);
 		} catch {}
 }

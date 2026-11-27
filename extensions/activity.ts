@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -22,11 +23,26 @@ function recorded(file: string): PullRequest[] {
 	}
 }
 
-export function recordPullRequest(taskDirectory: string, command: string, output: string): void {
+export function branchPullRequest(cwd?: string): string {
+	return spawnSync("gh", ["pr", "view", "--json", "url", "--jq", ".url"], { cwd, encoding: "utf8", timeout: 30_000 }).stdout ?? "";
+}
+
+function createdIn(command: string, cwd?: string): string | undefined {
+	return command.match(/\bcd\s+(\S+)\s*&&\s*gh pr create/)?.[1] ?? cwd;
+}
+
+export function recordPullRequest(
+	taskDirectory: string,
+	command: string,
+	output: string,
+	view: (cwd?: string) => string = branchPullRequest,
+	cwd?: string,
+): void {
 	if (!command.includes("gh pr create")) return;
 	const file = join(taskDirectory, PULL_REQUEST);
 	const known = recorded(file);
-	const opened = [...output.matchAll(PULL_REQUEST_URL)]
+	const printed = output.match(PULL_REQUEST_URL) ? output : view(createdIn(command, cwd));
+	const opened = [...printed.matchAll(PULL_REQUEST_URL)]
 		.filter((match, i, all) => all.findIndex((other) => other[0] === match[0]) === i && !known.some((pullRequest) => pullRequest.url === match[0]))
 		.map((match) => ({ number: Number(match[1]), url: match[0] }));
 	if (!opened.length) return;

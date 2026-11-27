@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
-import activity from "../../extensions/activity.ts";
+import activity, { recordPullRequest } from "../../extensions/activity.ts";
 
 function task(t: TestContext): string {
 	const dir = mkdtempSync(join(tmpdir(), "activity-"));
@@ -87,4 +87,29 @@ test("a pull request another gh command printed is not the container's own", (t)
 	handlers.get("tool_result")?.({ toolName: "bash", input: { command: "gh pr view 17 --json url" }, content: [{ type: "text", text: "https://github.com/acme/webapp/pull/17\n" }], isError: false });
 
 	assert.equal(existsSync(join(dir, "logs/pull-request.json")), false);
+});
+
+test("a gh pr create whose output lost the URL, as under a trailing tail, notes the pull request gh reports for the branch", (t) => {
+	const dir = task(t);
+	const asked: string[] = [];
+
+	recordPullRequest(dir, "cd /w/webapp && gh pr create --fill 2>&1 | tail -2", "  - Event subscriptions are in preview.\n", (cwd) => {
+		asked.push(cwd ?? "");
+		return "https://github.com/acme/webapp/pull/3330\n";
+	});
+
+	assert.deepEqual(asked, ["/w/webapp"]);
+	assert.deepEqual(JSON.parse(readFileSync(join(dir, "logs/pull-request.json"), "utf8")), [{ number: 3330, url: "https://github.com/acme/webapp/pull/3330" }]);
+});
+
+test("a gh pr create that printed its URL asks gh nothing more", (t) => {
+	const dir = task(t);
+	let asked = 0;
+
+	recordPullRequest(dir, "gh pr create --fill", "https://github.com/acme/webapp/pull/2390\n", () => {
+		asked++;
+		return "";
+	});
+
+	assert.equal(asked, 0);
 });
