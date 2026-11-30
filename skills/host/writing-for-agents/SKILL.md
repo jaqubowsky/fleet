@@ -59,6 +59,7 @@ Prescription is a dial, set per passage rather than per document:
 
 - **Match it to fragility.** An operation where a wrong variant is expensive or irreversible gets the exact command and nothing to interpret. Where several routes work, give the _reason_ instead of the directive: an agent holding the purpose decides well in the case you did not foresee, where a rigid step only fits the case you did.
 - **Defaults, not menus.** Equal options spend the agent's attention on choosing and invite a different pick every run. Name one default, then the escape hatch with the condition that opens it.
+- **Examples stay open.** A list the person gave as examples keeps its "such as" in the text. Written as an enum, a category field or a fixed set of fields, it becomes the whole range to the agent, which then reports nothing the list did not foresee.
 - **Show the shape.** An output format pattern-matches from a concrete skeleton far better than from prose describing it. Short skeleton inline; long, or reached by only some branches, behind a pointer.
 
 The form follows the failure the baseline showed, and the wrong form measurably backfires:
