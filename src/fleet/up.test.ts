@@ -609,6 +609,30 @@ for (const harness of [SEATS.claude]) {
 	});
 }
 
+test("up says when the container's Linear server needs a login, nothing when it is ready, and goes on when sbx cannot list its servers", async () => {
+	const expired = fakeIo({
+		...base,
+		"sbx mcp ls --json": [
+			{ name: "linear-acme-readonly", status: "needs-auth", detail: "credential expired", next_step: "sbx mcp auth linear-acme-readonly" },
+		],
+	});
+	const ready = fakeIo({ ...base, "sbx mcp ls --json": [{ name: "linear-acme-readonly", status: "ready" }] });
+	const unlisted = fakeIo({ ...base, "sbx mcp ls --json": new Error("sbx: unknown flag: --json") });
+
+	await up({ repo, label: "web-1", root: "/root" }, expired);
+	await up({ repo, label: "web-1", root: "/root" }, ready);
+	await up({ repo, label: "web-1", root: "/root" }, unlisted);
+
+	assert.ok(
+		expired.lines.includes(
+			"pi-webapp-web-1: Linear server linear-acme-readonly needs a login, so the container reads no Linear until the person runs `sbx mcp auth linear-acme-readonly`",
+		),
+		expired.lines.join("\n"),
+	);
+	assert.ok(!ready.lines.some((line) => /needs a login/.test(line)));
+	assert.ok(unlisted.calls.some((c) => c[0] === "sbx" && c[1] === "run"));
+});
+
 test("up warns and continues when the GitHub token cannot be bound", async () => {
 	const io = fakeIo({
 		...base,
