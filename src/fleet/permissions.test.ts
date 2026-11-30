@@ -193,6 +193,34 @@ test("profile --apply --brief prints only what it changed, and nothing on an ali
 	assert.ok(!outside.calls.some((c) => c[0] === "git" && c.includes("config")));
 });
 
+test("profile --apply --brief says when the checkout is far behind its default branch as last fetched, and stays silent near it or without one", () => {
+	const at = (more: Record<string, string | Error>) =>
+		permissions(
+			{ root: "/root", repo: "/r", apply: true, brief: true },
+			checkout("git@github.com:alice/cv.git", SAMPLE_PROFILES, {
+				"git config --local --get commit.gpgsign": "true",
+				"git log -1 --format=%cs HEAD": "2026-11-21",
+				...more,
+			}),
+		);
+
+	assert.equal(
+		at({
+			"git symbolic-ref --short refs/remotes/origin/HEAD": "origin/main",
+			"git rev-list --count HEAD..origin/main": "2629",
+		}),
+		"this checkout is 2629 commits behind origin/main as last fetched, with its HEAD from 2026-11-21: read a file a claim rests on with `git show origin/main:<path>`, and tell the user to run `git pull` here",
+	);
+	assert.equal(
+		at({
+			"git symbolic-ref --short refs/remotes/origin/HEAD": "origin/main",
+			"git rev-list --count HEAD..origin/main": "499",
+		}),
+		"",
+	);
+	assert.equal(at({ "git symbolic-ref --short refs/remotes/origin/HEAD": new Error("not a symbolic ref") }), "");
+});
+
 test("profile --apply turns signing on where it was unset, leaves origin where the host push needs a person, and needs a checkout", () => {
 	const io = checkout("git@github.com:alice/cv.git", SAMPLE_PROFILES, {
 		"git config --local --get commit.gpgsign": new Error("exit 1"),

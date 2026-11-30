@@ -31,6 +31,24 @@ function overlaySection(name: string, io: Io): string {
 
 type PermissionsInput = { root: string; repo: string; apply?: boolean; brief?: boolean };
 
+const STALE_COMMITS = 500;
+
+function staleCheckout(checkout: string, io: Io): string[] {
+	let base: string;
+	let behind: number;
+	try {
+		base = io.git(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], checkout).trim();
+		behind = Number(io.git(["rev-list", "--count", `HEAD..${base}`], checkout));
+	} catch {
+		return [];
+	}
+	if (!(behind >= STALE_COMMITS)) return [];
+	const head = io.git(["log", "-1", "--format=%cs", "HEAD"], checkout).trim();
+	return [
+		`this checkout is ${behind} commits behind ${base} as last fetched, with its HEAD from ${head}: read a file a claim rests on with \`git show ${base}:<path>\`, and tell the user to run \`git pull\` here`,
+	];
+}
+
 export function permissions(input: PermissionsInput, io: Io): string {
 	if (input.brief) {
 		let name: string;
@@ -40,7 +58,7 @@ export function permissions(input: PermissionsInput, io: Io): string {
 			return "";
 		}
 		if (!name) return "";
-		return apply(input.repo, name, repoProfile(input.root, name, io), io).join("\n");
+		return [...apply(input.repo, name, repoProfile(input.root, name, io), io), ...staleCheckout(input.repo, io)].join("\n");
 	}
 	const checkout = io.stat(input.repo)?.dir ? input.repo : undefined;
 	if (!checkout && !/^[^/\s]+\/[^/\s]+$/.test(input.repo))
