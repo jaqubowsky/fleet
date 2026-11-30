@@ -1012,15 +1012,15 @@ for (const name of Object.keys(KINDS) as (keyof typeof KINDS)[]) {
 		});
 	});
 
-	test(`${name} has the container read a runbook's gotchas through its Before you run section, and whole where it has none`, () => {
+	test(`${name} has the container read a sectioned gotchas file section by section, and any other whole`, () => {
 		renderSeats(name, (out) => {
 			assert.match(
 				alwaysLoaded(out, "container"),
-				/3\. Read every repository's runbook `gotchas\.md` through its `Before you run` section when it opens with one: that section before your first command, and each entry it names before the command or step it names\. Read a `gotchas\.md` with no such section whole before the first gate, and `run\.sh` before the first app start/,
+				/3\. Read every repository's runbook `gotchas\.md` by section when it opens with a `Before you run` section: that section before your first command, and each other section before the first step of its kind, as `Gates` before the first gate\. Read a `gotchas\.md` with no such section whole before the first gate, and `run\.sh` before the first app start/,
 			);
 			assert.match(
 				rendered(out, "container", "refs/artifacts.md"),
-				/`gotchas\.md` may open with a `## Before you run` section, a table that names for each command or step the entries to read before it/,
+				/A `gotchas\.md` too long to read whole is split into `## ` sections by the kind of step and opens with `## Before you run`, a table that names for each command or step the entry or section to read before it/,
 			);
 		});
 	});

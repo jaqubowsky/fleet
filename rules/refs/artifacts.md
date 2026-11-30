@@ -20,12 +20,12 @@ mockup/        on an order for one: index.html, the task's one board, and board.
 logs/          sessions/, activity.jsonl, usage.json, memory.json from the agent and {{cli}} down; image-stamp, the harness commit the container image was built from, from {{cli}} up; <skill>-<id>/ evidence
 ```
 
-`runbook/`, when present at the root of `$FLEET_ARTIFACTS` beside the task directories, is the primary repository's shared app-start and screen-driving instructions. Each other repository of the task has its own at `$FLEET_ARTIFACTS/../<repo>/runbook`. Every task on that repository reads it before it starts, so it holds rules, and the run that found a rule keeps the record of finding it:
+`runbook/`, when present at the root of `$FLEET_ARTIFACTS` beside the task directories, is the primary repository's shared app-start and screen-driving instructions. Each other repository of the task has its own at `$FLEET_ARTIFACTS/../<repo>/runbook`. Every task on that repository reads it, so it holds rules, and the run that found a rule keeps the record of finding it:
 
 - a fact goes where its scope is: starting the app in `run.sh` and `run.md`; one screen, its traps included, in `features/<screen>.md`, which only a task driving that screen reads; what defies a reasonable assumption about the environment and belongs to no screen, such as a gate that dies or flakes there or an action no script takes, in `gotchas.md`; wiring between repositories, such as a callback address, ports or start order, in the runbook of the repository that calls the other
 - each entry states today's design: the symptom, the cause, the fix or the command. Dates, ticket ids, commit SHAs, counts and log paths stay in the task's `logs/` and closing message
 - one entry per cause: search the runbook first, and edit the entry the fact belongs to
-- `gotchas.md` may open with a `## Before you run` section, a table that names for each command or step the entries to read before it. In a file that has one, an entry about a command or a step gets its row in the same edit
+- A `gotchas.md` too long to read whole is split into `## ` sections by the kind of step and opens with `## Before you run`, a table that names for each command or step the entry or section to read before it. In such a file an entry goes under the section of its step, and an entry about a command gets its row in the same edit
 
 `gate-base/` holds the one kind of record there, in the form {{refs.gates}} gives it: `<sha7>.md` for one commit's gate results, `container-<stamp>-<lockfile>.md` for the failures the container itself causes.
 
