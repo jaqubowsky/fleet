@@ -364,6 +364,13 @@ function containerRules(out: string): string[] {
 	);
 }
 
+function alwaysLoaded(out: string, seat: string): string {
+	return seatFiles(out, seat)
+		.filter((file) => file.endsWith("AGENTS.md") || /(^|\/)rules\/[^/]+\.md$/.test(file))
+		.map((file) => readFileSync(join(out, seat, file), "utf8"))
+		.join("\n");
+}
+
 function rendered(out: string, seat: string, suffix: string): string {
 	const file = (
 		readdirSync(`${out}/${seat}`, { recursive: true }) as string[]
@@ -990,13 +997,17 @@ for (const name of Object.keys(KINDS) as (keyof typeof KINDS)[]) {
 		});
 	});
 
+	test(`${name} gives both seats one commit-message format`, () => {
+		renderSeats(name, (out) => {
+			for (const seat of ["host", "container"])
+				assert.match(alwaysLoaded(out, seat), /message (is )?one line passed as one literal `-m`: `type\(scope\): subject`, a conventional type, an optional scope and a lowercase imperative subject, with no trailing period, body, trailer or ticket id/, seat);
+			assert.match(alwaysLoaded(out, "host"), /^- A commit message is one line passed as one literal `-m`/m);
+		});
+	});
+
 	test(`${name} loads the prose catalogue on the host and keeps it behind a pointer in the container`, () => {
 		renderSeats(name, (out) => {
-			const always = (seat: string) =>
-				seatFiles(out, seat)
-					.filter((file) => file.endsWith("AGENTS.md") || /(^|\/)rules\/[^/]+\.md$/.test(file))
-					.map((file) => readFileSync(join(out, seat, file), "utf8"))
-					.join("\n");
+			const always = (seat: string) => alwaysLoaded(out, seat);
 
 			assert.match(always("host"), /Patterns to detect and fix/, "host leaves the catalogue unloaded");
 			assert.doesNotMatch(always("host"), /refs\/prose\.md/, "host points at the catalogue it already loads");
