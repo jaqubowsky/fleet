@@ -1,5 +1,5 @@
 import { CLI } from "../harness.ts";
-import { EVENTS_LOG, eventAgents, lifecycle } from "./events.ts";
+import { EVENTS_LOG, eventAgents, leftInTerminal, lifecycle } from "./events.ts";
 import { type Io, seatOf } from "./io.ts";
 import {
 	RING_MS,
@@ -73,7 +73,7 @@ export function watch(
 	onWake: (text: string) => void = io.log,
 	onTracked: (line: string) => void = () => {},
 ): { refresh: () => void; stop: () => void } {
-	seatOf(io);
+	const seat = seatOf(io);
 	const events = `${io.home}/${EVENTS_LOG}`;
 	const tracked = new Map<string, Tracked>();
 	const settling = new Map<
@@ -335,6 +335,11 @@ export function watch(
 	};
 
 	refresh();
+	const left = scope()?.length === 0 ? leftInTerminal(io.read(events) ?? "", io.terminal, io.sessionId) : [];
+	if (left.length)
+		onWake(
+			`[fleet] watch: this session hears nothing from ${left.join(", ")}, which another session last put up, started or steered from this terminal; ${seat.watchTool} ${left.join(" ")} follows`,
+		);
 	if (!tracked.size)
 		io.log(
 			`[fleet] watching nothing yet; ${CLI} up adds containers within ${REFRESH_MS / 1000}s, and ${CLI} watch <sandbox> follows one this session did not put up, start or steer`,

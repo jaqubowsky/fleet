@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { eventAgents, lifecycle, logEvent, runtimeOf } from "./events.ts";
+import { eventAgents, leftInTerminal, lifecycle, logEvent, runtimeOf } from "./events.ts";
 import { fakeIo } from "./fake-io.ts";
 import { SEATS } from "../harness.ts";
 import { realIo } from "./io.ts";
@@ -177,4 +177,21 @@ test("a Pi session keeps a container it put up after another session steers it, 
 
 	assert.deepEqual(eventAgents(log, "session-a"), ["worker-a"]);
 	assert.deepEqual(eventAgents(log, "session-b"), ["worker-a"]);
+});
+
+test("a session learns which open containers another session last touched from its terminal", () => {
+	const log = [
+		"2026-11-24T13:53:06.000Z t78 up worker-left session=old",
+		'2026-11-24T14:24:18.000Z t78 steer worker-left session=old "go"',
+		"2026-11-24T14:25:00.000Z t78 up worker-closed session=old",
+		"2026-11-24T14:26:00.000Z t78 down worker-closed session=old",
+		"2026-11-24T14:27:00.000Z t78 up worker-moved session=old",
+		'2026-11-24T14:28:00.000Z t90 steer worker-moved session=other "go"',
+		"2026-11-24T14:29:00.000Z t78 up worker-mine session=new",
+		"2026-11-24T14:30:00.000Z - up worker-outside session=old",
+	].join("\n");
+
+	assert.deepEqual(leftInTerminal(log, "t78", "new"), ["worker-left"]);
+	assert.deepEqual(leftInTerminal(log, "-", "new"), []);
+	assert.deepEqual(leftInTerminal(log, "t78", undefined), []);
 });

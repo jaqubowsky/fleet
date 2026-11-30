@@ -84,7 +84,7 @@ function monitorRuntime(
 
 test("only the invoking Pi session receives automatic fleet notifications", (t) => {
 	const runtime = monitorRuntime(t);
-	const writer = Object.assign(fakeIo(), { sessionId: "session-a" });
+	const writer = Object.assign(fakeIo(), { sessionId: "session-a", terminal: "t2" });
 	logEvent(writer, "up", "pi-worker");
 	runtime.events(writer.calls[0][2]);
 	const a = runtime.start("session-a");

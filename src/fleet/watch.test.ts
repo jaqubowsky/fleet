@@ -721,6 +721,42 @@ test("a container a session put up outside Herdr app wakes that session when it 
 	assert.deepEqual(wakes, [`[fleet] claude-mine: idle\n\n${REPORT}`]);
 });
 
+test("a session that starts in a terminal where another session left containers open is woken once with their names", (t: TestContext) => {
+	const { io, intervals } = fleet(t, [
+		{ name: "claude-left", address: "t20", state: "working" },
+	]);
+	Object.assign(io, { terminal: "t78", sessionId: "new" });
+	io.files["/home/me/.fleet/tasks/fleet-events.log"] = [
+		"2026-11-24T13:53:06.000Z t78 up claude-left session=old",
+		'2026-11-24T14:24:18.000Z t78 steer claude-left session=old "go"',
+	].join("\n");
+	const wakes: string[] = [];
+
+	const handle = watch(sessionScope(io, []), io, (text) => wakes.push(text));
+	t.after(() => handle.stop());
+	intervals.get(30_000)?.();
+
+	assert.deepEqual(wakes, [
+		"[fleet] watch: this session hears nothing from claude-left, which another session last put up, started or steered from this terminal; mcp__fleet__watch claude-left follows",
+	]);
+	assert.deepEqual(io.calls, []);
+});
+
+test("a session that already watches the containers of its terminal is not woken about them", (t: TestContext) => {
+	const { io } = fleet(t, [
+		{ name: "claude-left", address: "t20", state: "working" },
+	]);
+	Object.assign(io, { terminal: "t78", sessionId: "new" });
+	io.files["/home/me/.fleet/tasks/fleet-events.log"] =
+		"2026-11-24T13:53:06.000Z t78 up claude-left session=old";
+	const wakes: string[] = [];
+
+	const handle = watch(sessionScope(io, ["claude-left"]), io, (text) => wakes.push(text));
+	t.after(() => handle.stop());
+
+	assert.deepEqual(wakes, []);
+});
+
 test("CLI watch with no session follows only the containers it names", () => {
 	const io = Object.assign(fakeIo({}, SEATS.claude), { terminal: "t30" });
 	io.files["/home/me/.fleet/tasks/fleet-events.log"] =

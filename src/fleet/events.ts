@@ -82,6 +82,19 @@ export function eventAgents(log: string, sessionId: string | undefined): string[
 	return [...seen];
 }
 
+export function leftInTerminal(log: string, terminal: string, sessionId: string | undefined): string[] {
+	if (!sessionId || terminal === "-") return [];
+	const touched = new Map<string, { terminal: string; session: string }>();
+	for (const line of log.split("\n")) {
+		const [, from, kind, agent, session] = line.split(" ");
+		if (!agent) continue;
+		if (kind === "down") touched.delete(agent);
+		if (kind === "up" || kind === "steer" || kind === "start") touched.set(agent, { terminal: from, session });
+	}
+	const own = `session=${encodeURIComponent(sessionId)}`;
+	return [...touched].filter(([, last]) => last.terminal === terminal && last.session !== own).map(([agent]) => agent);
+}
+
 export function lifecycle(log: string): { closed: Map<string, string>; steered: Map<string, string> } {
 	const closed = new Map<string, string>();
 	const steered = new Map<string, string>();

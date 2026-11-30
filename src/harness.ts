@@ -5,11 +5,12 @@ export const CLI = "fleet";
 export type Seat = {
 	name: AgentName;
 	sessionIdEnv: string;
+	watchTool: string;
 };
 
 export const SEATS: Record<AgentName, Seat> = {
-	pi: { name: "pi", sessionIdEnv: "PI_SESSION_ID" },
-	claude: { name: "claude", sessionIdEnv: "CLAUDE_CODE_SESSION_ID" },
+	pi: { name: "pi", sessionIdEnv: "PI_SESSION_ID", watchTool: "fleet_watch" },
+	claude: { name: "claude", sessionIdEnv: "CLAUDE_CODE_SESSION_ID", watchTool: "mcp__fleet__watch" },
 };
 
 export type Kind = {
