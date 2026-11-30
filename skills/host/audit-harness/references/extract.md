@@ -14,6 +14,12 @@ stat -f '%Sm %z %N' -t '%F_%T' ~/.claude/projects/*/*.jsonl ~/.pi/agent/sessions
   | awk '$1 ~ /^<YYYY-MM-DD>/' | sort
 ```
 
+A container that lost a rerun, a wait or a stop to the harness wrote it into `~/.fleet/tasks/<repo>/<sandbox>/friction.md`, one `## ` entry per loss with its `Quote:`, `Cost:` and `Where:` lines:
+
+```bash
+stat -f '%Sm %z %N' -t '%F_%T' ~/.fleet/tasks/*/*/friction.md | awk '$1 >= "<YYYY-MM-DD>"' | sort
+```
+
 Transcript timestamps are UTC; git commit times are local. Convert before saying whether a session ran before or after a commit.
 
 ## pi (`~/.pi/agent/sessions`, `~/.fleet/tasks/*/pi-*/logs/sessions`)

@@ -14,7 +14,9 @@ Use the session the user names, or the current session by default, with its chil
 
 ## 2. Find friction
 
-Look for mistakes, repeated commands, tool errors, user corrections, slow navigation, missing information and oversized tool results. Include instructions that were followed but produced a bad outcome, and the person's own habits that cost turns, such as a setting on the Mac that stops the work.
+Start with what the containers wrote themselves: each `friction.md` of the window, listed as [references/extract.md](references/extract.md) says. An entry is a candidate, not a finding: find its quote in that task's transcript before counting it, and count entries that share a cause as one.
+
+Then look for mistakes, repeated commands, tool errors, user corrections, slow navigation, missing information and oversized tool results. Include instructions that were followed but produced a bad outcome, and the person's own habits that cost turns, such as a setting on the Mac that stops the work.
 
 ## 3. Find slack
 

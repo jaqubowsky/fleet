@@ -51,6 +51,7 @@ A round that changes one file opens with the first three lines and `Plan: <one l
 
 - A round that wrote code runs skill `simplicity-pass` once the round's last code is written, before the checks that close it, so they run once on the code that stays. Its comment mode is what `## Comments` in `project.md` says, and `--added` where that section is missing
 - A turn that a project note misled, or that lost a rerun to a fact no note held, runs skill `boy-scout-rule` before its closing message
+- A turn that lost a rerun, a wait or a stop to the harness itself, meaning a rule, a skill, `{{cli}}`, a guard or the container image, appends an entry to `friction.md` in the task directory before its closing message, in the shape {{refs}} gives, at most three a turn. A fact about the project goes to its notes through `boy-scout-rule`
 - `babysit-pr` keeps each round's raw output in `logs/pr-round-<k>/`. Every wait on CI, in that skill or outside it, is `ci-wait <owner>/<repo> <pr number>`
 - After a change that follows a passed check, each check covers only the base or the last `@sha` it passed on, up to HEAD: tests of affected packages, lint of changed files, and the frames the change alters, picked by diffing the output first
 - A round whose commits change what the code decides, such as a condition, a query, state, an API call or a migration, gets a review of those commits once its checks pass

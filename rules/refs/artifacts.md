@@ -14,6 +14,7 @@ projects/      additional repos' project overlays, named by their workspace base
 ticket.md      the host's requirement, copied at start below the first line {{cli}} up writes, then the Acceptance criteria the analysis writes
 analysis.md    Findings, Decisions, Plan
 review.md      the one review of the whole branch: Review and Required fixes lines, findings, checks read, shared seams
+friction.md    what the harness itself cost a turn, one entry per loss; present once a turn wrote one
 browser/       <run-id>/report.md, a list of frames, one line each with the criterion and verdict, beside the screenshots and a walkthrough video; scripts/, the login, seed and walk scripts every run reuses
 mockup/        on an order for one: index.html, the task's one board, and board.js: live pages of changes before they are built, one <slug>/ per mockup with its screenshots
 logs/          sessions/, activity.jsonl, usage.json, memory.json from the agent and {{cli}} down; image-stamp, the harness commit the container image was built from, from {{cli}} up; <skill>-<id>/ evidence
@@ -28,6 +29,15 @@ logs/          sessions/, activity.jsonl, usage.json, memory.json from the agent
 `gate-base/` holds the one kind of record there, in the form {{refs.gates}} gives it: `<sha7>.md` for one commit's gate results, `container-<stamp>-<lockfile>.md` for the failures the container itself causes.
 
 One short file per name above `logs/`. Top-level files are current state, never an archive: update them in place when their truth changes, or delete them when they no longer have a role.
+
+`friction.md` is the one top-level file a turn only appends to. An entry is one loss the harness caused, through a rule, a skill, `{{cli}}`, a guard or the image, and that this turn's own output shows:
+
+```text
+## <what happened, one line>
+Quote: <the command or the line of this turn that shows it, verbatim>
+Cost: <reruns, minutes waited, or a stop for a person>
+Where: <the rule, skill, command or image step that would have prevented it, when you can name one>
+```
 
 - the Findings of `analysis.md` are anchored to the analyzed commit; its Decisions and Plan change in place
 - a changed requirement updates the criteria in `ticket.md`, and a changed decision Decisions in `analysis.md`, before the code changes
