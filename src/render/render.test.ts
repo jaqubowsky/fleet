@@ -1005,6 +1005,13 @@ for (const name of Object.keys(KINDS) as (keyof typeof KINDS)[]) {
 		});
 	});
 
+	test(`${name} opens a question to a person with what they see in the product, on both seats`, () => {
+		renderSeats(name, (out) => {
+			for (const seat of ["host", "container"])
+				assert.match(alwaysLoaded(out, seat), /A question to a person, in a dialog, a closing message or a draft for someone else, opens with one sentence of what the person sees in the product, then carries the option you recommend first and one downside per option/, seat);
+		});
+	});
+
 	test(`${name} loads the prose catalogue on the host and keeps it behind a pointer in the container`, () => {
 		renderSeats(name, (out) => {
 			const always = (seat: string) => alwaysLoaded(out, seat);
