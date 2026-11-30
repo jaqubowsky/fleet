@@ -10,7 +10,7 @@ The host lands a container only on the person's word, every time. The repository
 
 ## Decision
 
-A project overlay, `~/.fleet/config/projects/<owner>/<repo>.md`, may hold a `## Host autonomy` section. When `fleet profile <repo>` prints one, the host holds the person's word to land standing, for every land the section covers, and lands without asking. Every other repository keeps the word each time. The section quotes the person's words with their date, so the grant can be traced to them.
+A project overlay, `~/.fleet/config/projects/<owner>/<repo>.md`, may hold a `## Host autonomy` section. When `fleet profile <repo>` prints one, the host holds the person's word to land standing, for every land the section covers, and lands without asking. Every other repository keeps the word each time. The section is written as today's rule, which lands it covers and what still waits for the person, with no quote and no date: this record holds where the first grant came from.
 
 The grant lives in the overlay, not in `repos.json`, because it is a sentence of judgement, which lands it covers and what still goes to the person, not a level a credential enforces. `repos.json` stays the person's alone, and the overlay is where the host already reads how a project works.
 
