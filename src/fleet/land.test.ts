@@ -281,6 +281,16 @@ test("two repositories land from their own sandbox clones into their branches an
 	assert.ok(f.io.lines.some((line) => /--sign/.test(line)));
 });
 
+test("land prints the size of each repository's change on one line, with no line per file", (t) => {
+	const f = fixture(t, ["one", "two"], { owner: "acme" });
+
+	land(f.input(), f.io);
+
+	const printed = f.io.lines.join("\n");
+	assert.equal(printed.match(/^ ?\d+ files? changed, \d+ insertions?\(\+\)$/gm)?.length, 2, printed);
+	assert.doesNotMatch(printed, /\.txt +\|/);
+});
+
 test("a container commit after a signed land is re-created alone on the signed branch", (t) => {
 	const f = fixture(t, ["one", "two"]);
 	land(f.input(), f.io);

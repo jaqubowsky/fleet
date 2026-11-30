@@ -344,7 +344,7 @@ function move(landing: Landing, plan: Move, sandbox: string, io: Io): void {
 	);
 	io.log(
 		io.git(
-			["--no-pager", "diff", "--stat", `origin/${entry.base}...${branch}`],
+			["--no-pager", "diff", "--shortstat", `origin/${entry.base}...${branch}`],
 			entry.repo,
 		),
 	);
