@@ -1012,6 +1012,19 @@ for (const name of Object.keys(KINDS) as (keyof typeof KINDS)[]) {
 		});
 	});
 
+	test(`${name} has the container read a runbook's gotchas through its Before you run section, and whole where it has none`, () => {
+		renderSeats(name, (out) => {
+			assert.match(
+				alwaysLoaded(out, "container"),
+				/3\. Read every repository's runbook `gotchas\.md` through its `Before you run` section when it opens with one: that section before your first command, and each entry it names before the command or step it names\. Read a `gotchas\.md` with no such section whole before the first gate, and `run\.sh` before the first app start/,
+			);
+			assert.match(
+				rendered(out, "container", "refs/artifacts.md"),
+				/`gotchas\.md` may open with a `## Before you run` section, a table that names for each command or step the entries to read before it/,
+			);
+		});
+	});
+
 	test(`${name} loads the prose catalogue on the host and keeps it behind a pointer in the container`, () => {
 		renderSeats(name, (out) => {
 			const always = (seat: string) => alwaysLoaded(out, seat);

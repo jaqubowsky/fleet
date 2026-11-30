@@ -25,6 +25,7 @@ logs/          sessions/, activity.jsonl, usage.json, memory.json from the agent
 - a fact goes where its scope is: starting the app in `run.sh` and `run.md`; one screen, its traps included, in `features/<screen>.md`, which only a task driving that screen reads; what defies a reasonable assumption about the environment and belongs to no screen, such as a gate that dies or flakes there or an action no script takes, in `gotchas.md`; wiring between repositories, such as a callback address, ports or start order, in the runbook of the repository that calls the other
 - each entry states today's design: the symptom, the cause, the fix or the command. Dates, ticket ids, commit SHAs, counts and log paths stay in the task's `logs/` and closing message
 - one entry per cause: search the runbook first, and edit the entry the fact belongs to
+- `gotchas.md` may open with a `## Before you run` section, a table that names for each command or step the entries to read before it. In a file that has one, an entry about a command or a step gets its row in the same edit
 
 `gate-base/` holds the one kind of record there, in the form {{refs.gates}} gives it: `<sha7>.md` for one commit's gate results, `container-<stamp>-<lockfile>.md` for the failures the container itself causes.
 
