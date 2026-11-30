@@ -14,7 +14,7 @@ stat -f '%Sm %z %N' -t '%F_%T' ~/.claude/projects/*/*.jsonl ~/.pi/agent/sessions
   | awk '$1 ~ /^<YYYY-MM-DD>/' | sort
 ```
 
-A container that lost a rerun, a wait or a stop to the harness wrote it into `~/.fleet/tasks/<repo>/<sandbox>/friction.md`, one `## ` entry per loss with its `Quote:`, `Cost:` and `Where:` lines:
+A container writes what did not work, slowed or annoyed a turn, and what it would do better, into `~/.fleet/tasks/<repo>/<sandbox>/friction.md`, one `## ` entry per thing with its `Kind:`, `Quote:`, `Cost:` and `Better:` lines:
 
 ```bash
 stat -f '%Sm %z %N' -t '%F_%T' ~/.fleet/tasks/*/*/friction.md | awk '$1 >= "<YYYY-MM-DD>"' | sort
