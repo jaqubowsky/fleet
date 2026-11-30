@@ -223,7 +223,7 @@ const linear = (entry: Host | Container, seat: keyof typeof WRITES): string =>
 		: `${entry.linear === "read" ? "read" : "read and write"} Linear through \`${entry.linearServer}\`${entry.linear === "read" ? "; nothing can be written there" : `; ${WRITES[seat]}, and say what you posted`}`;
 
 function says(): Record<string, Record<string, Record<string, string>>> {
-	const resync = `then \`${CLI} steer <sandbox> "resync, open the PR if none is open, and babysit it"\`; if landing signed commits, resync before further work because their SHAs changed`;
+	const resync = `then \`${CLI} steer <sandbox> "resync, open the PR if none is open, and babysit it"\`; if landing signed commits, resync before further work because their SHAs changed; each of the two runs as a command of its own, with nothing piped or chained to it`;
 	return {
 		container: {
 			push: {
@@ -269,8 +269,8 @@ function says(): Record<string, Record<string, Record<string, string>>> {
 			},
 			down: {
 				none: `the agent leaves the container for the person to close with \`${CLI} down <sandbox>\``,
-				human: `ask the person before each \`${CLI} down <sandbox>\`; their confirmation names this sandbox`,
-				auto: `the agent chooses when to run \`${CLI} down <sandbox>\`; uncommitted or unlanded work still blocks removal`,
+				human: `ask the person before each \`${CLI} down <sandbox>\`, which runs as a command of its own, with nothing piped or chained to it; their confirmation names this sandbox`,
+				auto: `the agent chooses when to run \`${CLI} down <sandbox>\`, as a command of its own, with nothing piped or chained to it; uncommitted or unlanded work still blocks removal`,
 			},
 			land: {
 				host: `\`${CLI} land --push <sandbox>\` puts the container's branch on GitHub, ${resync}`,

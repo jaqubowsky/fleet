@@ -237,7 +237,7 @@ test("the description gives each seat one line per action, with its level and wh
 	);
 	assert.match(
 		host,
-		/^- down `human`: ask the person before each `fleet down <sandbox>`; their confirmation names this sandbox$/m,
+		/^- down `human`: ask the person before each `fleet down <sandbox>`, which runs as a command of its own, with nothing piped or chained to it; their confirmation names this sandbox$/m,
 	);
 	assert.match(
 		host,
@@ -318,11 +318,11 @@ test("the description carries each sentence a seat would otherwise choose by lev
 	for (const { outside } of [none, human, unsignedLand])
 		assert.match(
 			outside,
-			/^- land: `fleet land --push <sandbox>` puts the container's branch on GitHub, then `fleet steer <sandbox> "resync, open the PR if none is open, and babysit it"`; if landing signed commits, resync before further work because their SHAs changed$/m,
+			/^- land: `fleet land --push <sandbox>` puts the container's branch on GitHub, then `fleet steer <sandbox> "resync, open the PR if none is open, and babysit it"`; if landing signed commits, resync before further work because their SHAs changed; each of the two runs as a command of its own, with nothing piped or chained to it$/m,
 		);
 	assert.match(
 		hostless.outside,
-		/^- land: `fleet land <sandbox>` brings the container's branch here and the person pushes it from their own shell, then `fleet steer <sandbox> "resync, open the PR if none is open, and babysit it"`; if landing signed commits, resync before further work because their SHAs changed$/m,
+		/^- land: `fleet land <sandbox>` brings the container's branch here and the person pushes it from their own shell, then `fleet steer <sandbox> "resync, open the PR if none is open, and babysit it"`; if landing signed commits, resync before further work because their SHAs changed; each of the two runs as a command of its own, with nothing piped or chained to it$/m,
 	);
 	assert.match(
 		noDown.outside,
@@ -330,7 +330,7 @@ test("the description carries each sentence a seat would otherwise choose by lev
 	);
 	assert.match(
 		ownDown.outside,
-		/^- down `auto`: the agent chooses when to run `fleet down <sandbox>`; uncommitted or unlanded work still blocks removal$/m,
+		/^- down `auto`: the agent chooses when to run `fleet down <sandbox>`, as a command of its own, with nothing piped or chained to it; uncommitted or unlanded work still blocks removal$/m,
 	);
 	assert.match(
 		ownHost,
