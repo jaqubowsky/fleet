@@ -13,8 +13,14 @@ type Entry = {
 	modelId?: string;
 	kind?: string;
 	usage?: Usage;
-	message?: { role: string; model?: string; usage?: Usage; content?: ToolCall[] | string };
+	message?: { role: string; model?: string; stopReason?: string; usage?: Usage; content?: ToolCall[] | string };
 };
+
+type Wait = "waiting_for_steer_ms" | "waiting_for_job_ms";
+
+export type Time = Record<Wait | "working_ms" | "away_ms", number>;
+
+const AWAY_MS = 4 * 3_600_000;
 
 type Commit = { sha: string; at: string };
 
@@ -45,6 +51,7 @@ export type Summary = {
 	cache_misses: number;
 	cache_warm_cost: number;
 	model_changes: number;
+	time: Time;
 };
 
 const SKILL_FILE = /\/skills\/([^/]+)\/SKILL\.md$/;
@@ -106,6 +113,8 @@ function claudeCalls(content: ClaudePart[] | string | undefined): ToolCall[] {
 
 function fromClaude(line: ClaudeLine, seen: Set<string>): Entry[] {
 	if (line.type === "system" && line.subtype === "compact_boundary") return [{ type: "compaction", timestamp: line.timestamp }];
+	if (line.type === "system" && line.subtype === "turn_duration") return [{ type: "turn_end", timestamp: line.timestamp }];
+	if (line.type === "user" && line.origin?.kind === "task-notification") return [{ type: "job_done", timestamp: line.timestamp }];
 	if (line.type === "user" || line.type === "attachment") {
 		const typed = line.type === "user" ? line.origin?.kind === "human" : line.attachment?.humanTurn === true;
 		return typed ? [{ type: "message", timestamp: line.timestamp, message: { role: "user" } }] : [];
@@ -234,7 +243,42 @@ export function summarize(entries: Entry[], commits: Commit[] = []): Summary {
 	);
 	const seen = totals.input + totals.cached_input;
 
-	return { runs, totals, cache_hit_ratio: seen ? totals.cached_input / seen : 0, cache_misses: misses, cache_warm_cost: warm, model_changes: Math.max(modelChanges, 0) };
+	return { runs, totals, cache_hit_ratio: seen ? totals.cached_input / seen : 0, cache_misses: misses, cache_warm_cost: warm, model_changes: Math.max(modelChanges, 0), time: timeOf(entries) };
+}
+
+function wakes(entry: Entry): Wait | undefined {
+	if (entry.type === "message" && entry.message?.role === "user") return "waiting_for_steer_ms";
+	if (entry.type === "job_done" || entry.type === "custom_message") return "waiting_for_job_ms";
+	return undefined;
+}
+
+function timeOf(entries: Entry[]): Time {
+	const lanes = new Map<number | undefined, { first: number; last: number; ended?: number }>();
+	const waits = new Map<string, { kind: Wait; ms: number }>();
+	for (const entry of entries) {
+		const at = Date.parse(entry.timestamp ?? "");
+		const assistant = entry.type === "message" && entry.message?.role === "assistant";
+		const wake = wakes(entry);
+		if (!at || !(assistant || wake || entry.type === "turn_end")) continue;
+		const lane = lanes.get(entry.session) ?? { first: at, last: at };
+		lanes.set(entry.session, lane);
+		lane.last = at;
+		if (wake && lane.ended !== undefined) waits.set(`${lane.ended} ${at}`, { kind: wake, ms: at - lane.ended });
+		if (wake || assistant) lane.ended = undefined;
+		if (entry.type === "turn_end" || (assistant && (entry.message?.stopReason ?? "toolUse") !== "toolUse")) lane.ended = at;
+	}
+
+	const time: Time = { working_ms: 0, waiting_for_steer_ms: 0, waiting_for_job_ms: 0, away_ms: 0 };
+	let reach = 0;
+	for (const lane of [...lanes.values()].sort((a, b) => a.first - b.first)) {
+		time.working_ms += Math.max(0, lane.last - Math.max(lane.first, reach));
+		reach = Math.max(reach, lane.last);
+	}
+	for (const wait of waits.values()) {
+		time[wait.ms >= AWAY_MS ? "away_ms" : wait.kind] += wait.ms;
+		time.working_ms -= wait.ms;
+	}
+	return time;
 }
 
 export function oneLine(summary: Summary): string {

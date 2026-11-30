@@ -20,6 +20,12 @@ A container writes what it would tell whoever maintains the setup about how a tu
 stat -f '%Sm %z %N' -t '%F_%T' ~/.fleet/tasks/*/*/friction.md | awk '$1 >= "<YYYY-MM-DD>"' | sort
 ```
 
+A closed task's `logs/usage.json` holds `time`, how its hours split: `working_ms`, `waiting_for_steer_ms`, `waiting_for_job_ms`, and `away_ms` for a wait of four hours or more. Sum them over the window before reading any transcript for where the time went:
+
+```bash
+jq -s 'map(.time // empty) | {tasks: length, working_h: (map(.working_ms) | add / 3600000), steer_h: (map(.waiting_for_steer_ms) | add / 3600000), job_h: (map(.waiting_for_job_ms) | add / 3600000)}' ~/.fleet/tasks/<repo>/*/logs/usage.json
+```
+
 Transcript timestamps are UTC; git commit times are local. Convert before saying whether a session ran before or after a commit.
 
 ## pi (`~/.pi/agent/sessions`, `~/.fleet/tasks/*/pi-*/logs/sessions`)

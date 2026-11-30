@@ -303,3 +303,90 @@ test("a commit between two main-session runs goes to the next main run, not a su
 
 	assert.deepEqual(summary.runs.map((r) => r.commits), [[], [], ["eee5555", "fff6666"]]);
 });
+
+const turnEnd = (at: string) => JSON.stringify({ type: "system", subtype: "turn_duration", timestamp: at });
+
+const minutes = (time: Record<string, number> | undefined) =>
+	Object.fromEntries(Object.entries(time ?? {}).map(([name, ms]) => [name, ms / 60_000]));
+
+test("a Claude task's time splits into working, waiting for a steer and waiting for a background job", () => {
+	const transcript = [
+		claudeUser("2026-10-30T10:00:00.000Z", "human"),
+		claudeTurn("a", "2026-10-30T10:10:00.000Z"),
+		turnEnd("2026-10-30T10:10:00.000Z"),
+		claudeUser("2026-10-30T10:25:00.000Z", "task-notification", "<task-notification>done</task-notification>"),
+		claudeTurn("b", "2026-10-30T10:30:00.000Z"),
+		turnEnd("2026-10-30T10:30:00.000Z"),
+		claudeUser("2026-10-30T10:50:00.000Z", "human"),
+		claudeTurn("c", "2026-10-30T11:00:00.000Z"),
+	].join("\n");
+
+	const summary = summarize(overlapping(transcript));
+
+	assert.deepEqual(minutes(summary.time), { working_ms: 25, waiting_for_steer_ms: 20, waiting_for_job_ms: 15, away_ms: 0 });
+});
+
+const piTurn = (at: string, stopReason: string) =>
+	JSON.stringify({ type: "message", timestamp: at, message: { role: "assistant", model: "gpt-5.6-sol", stopReason, usage: { input: 1000 }, content: [] } });
+
+const piUser = (at: string) => JSON.stringify({ type: "message", timestamp: at, message: { role: "user", content: [{ type: "text", text: "Zrób rebase" }] } });
+
+test("a pi task's time splits at each finished turn by what woke the next one", () => {
+	const transcript = [
+		piUser("2026-10-30T10:00:00.000Z"),
+		piTurn("2026-10-30T10:05:00.000Z", "toolUse"),
+		piTurn("2026-10-30T10:10:00.000Z", "stop"),
+		JSON.stringify({ type: "custom_message", customType: "subagent-notify", timestamp: "2026-10-30T10:25:00.000Z", content: "Background task completed" }),
+		piTurn("2026-10-30T10:30:00.000Z", "stop"),
+		piUser("2026-10-30T10:50:00.000Z"),
+		piTurn("2026-10-30T11:00:00.000Z", "toolUse"),
+	].join("\n");
+
+	const summary = summarize(overlapping(transcript));
+
+	assert.deepEqual(minutes(summary.time), { working_ms: 25, waiting_for_steer_ms: 20, waiting_for_job_ms: 15, away_ms: 0 });
+});
+
+test("a wait of four hours or more counts as away, not as waiting for a steer", () => {
+	const transcript = [
+		claudeUser("2026-10-30T10:00:00.000Z", "human"),
+		claudeTurn("a", "2026-10-30T10:10:00.000Z"),
+		turnEnd("2026-10-30T10:10:00.000Z"),
+		claudeUser("2026-10-30T14:10:00.000Z", "human"),
+		claudeTurn("b", "2026-10-30T14:20:00.000Z"),
+	].join("\n");
+
+	const summary = summarize(overlapping(transcript));
+
+	assert.deepEqual(minutes(summary.time), { working_ms: 20, waiting_for_steer_ms: 0, waiting_for_job_ms: 0, away_ms: 240 });
+});
+
+test("a sub-agent that runs while the main session waits for it adds no working time", () => {
+	const main = [
+		claudeUser("2026-10-30T10:00:00.000Z", "human"),
+		claudeTurn("a", "2026-10-30T10:10:00.000Z"),
+		turnEnd("2026-10-30T10:10:00.000Z"),
+		claudeUser("2026-10-30T10:25:00.000Z", "task-notification", "<task-notification>done</task-notification>"),
+		claudeTurn("b", "2026-10-30T10:30:00.000Z"),
+	].join("\n");
+	const reviewer = [claudeTurn("r1", "2026-10-30T10:12:00.000Z"), claudeTurn("r2", "2026-10-30T10:24:00.000Z")].join("\n");
+
+	const summary = summarize(overlapping(main, reviewer));
+
+	assert.deepEqual(minutes(summary.time), { working_ms: 15, waiting_for_steer_ms: 0, waiting_for_job_ms: 15, away_ms: 0 });
+});
+
+test("a resumed session that repeats the earlier one's lines counts each wait once", () => {
+	const earlier = [
+		claudeUser("2026-10-30T10:00:00.000Z", "human"),
+		claudeTurn("a", "2026-10-30T10:10:00.000Z"),
+		turnEnd("2026-10-30T10:10:00.000Z"),
+		claudeUser("2026-10-30T10:30:00.000Z", "human"),
+		claudeTurn("b", "2026-10-30T10:40:00.000Z"),
+	];
+	const resumed = [...earlier, claudeTurn("c", "2026-10-30T10:50:00.000Z")];
+
+	const summary = summarize(overlapping(earlier.join("\n"), resumed.join("\n")));
+
+	assert.deepEqual(minutes(summary.time), { working_ms: 30, waiting_for_steer_ms: 20, waiting_for_job_ms: 0, away_ms: 0 });
+});

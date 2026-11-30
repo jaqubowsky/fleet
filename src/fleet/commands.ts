@@ -553,6 +553,8 @@ export function down(sandbox: string, opts: { force?: boolean }, io: Io): void {
 		summary.task = { branch: checkout.branch, head: checkout.head };
 		io.write(`${task}/logs/usage.json`, `${JSON.stringify(summary, null, 2)}\n`);
 		io.log(`${sandbox}: usage ${oneLine(summary)} -> ${task}/logs/usage.json`);
+		const minutes = (ms: number) => `${Math.round(ms / 60_000)}m`;
+		io.log(`${sandbox}: working ${minutes(summary.time.working_ms)}, waiting for a steer ${minutes(summary.time.waiting_for_steer_ms)}, waiting for a background job ${minutes(summary.time.waiting_for_job_ms)}, away ${minutes(summary.time.away_ms)}`);
 		io.log(runtime.coverage === "complete"
 			? `${sandbox}: elapsed ${Math.round(runtime.elapsed_ms! / 60000)}m, running ${Math.round(runtime.running_ms! / 60000)}m, stopped ${Math.round(runtime.stopped_ms! / 60000)}m`
 			: `${sandbox}: runtime coverage ${runtime.coverage}; running and stopped time not recorded`);

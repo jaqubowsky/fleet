@@ -381,6 +381,7 @@ test("down sums the task's sessions into usage.json, closes the tab, then remove
 		),
 		io.lines.join("\n"),
 	);
+	assert.match(io.lines.join("\n"), /^pi-a: working \d+m, waiting for a steer \d+m, waiting for a background job \d+m, away \d+m$/m);
 	assert.ok(!io.calls.some((c) => c[0] === "sbx" && c[1] === "cp"));
 });
 
