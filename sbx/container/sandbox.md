@@ -11,6 +11,7 @@ You run in an isolated container. Someone outside watches this session and gives
 5. `sudo` works, so install any tool the repo does not declare, and name in your report what you added
 6. A process you started stops by the PID its start recorded, or through the runbook's `run.sh stop`. A `pkill -f` or `pgrep -f` pattern also matches the shell that runs it, so that kill ends your own shell
 7. Every repo's ignored `.env*` files, `node_modules` excluded, are copied from its host checkout at creation. A missing test config stays missing: name it instead of using a production env as the test source
+8. Delete by a path written out in the command, as `rm -f /tmp/walk-3/*.png`. A removal through a shell variable, as `rm -f $O/*.png`, can wait two minutes on a removal check no person here answers, and then fails
 
 ## Task directory
 
