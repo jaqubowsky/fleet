@@ -10,11 +10,11 @@ The harness learns about its own friction only from an audit of session transcri
 
 ## Decision
 
-Before its closing message, a container turn appends to `friction.md` in its task directory whatever in it did not work, slowed it or annoyed it, and whatever it would do better, about anything it worked with: the rules, a skill, `fleet`, a guard, the image, the order or the ticket it got, the project's setup or its notes. One entry per thing: its kind, a verbatim quote from the turn's own output unless it is an idea, the cost, and the change the container would make. A turn with nothing to say writes nothing.
+Before its closing message, a container turn appends to `friction.md` in its task directory anything about how the work went that it would tell whoever maintains the setup: what did not work, what slowed or annoyed it, what it would do better, or anything else. One entry per thing, in the container's own words, with a verbatim quote from the turn's own output when there is one. The entry has no categories and no fixed fields, because a closed list narrows what a container reports to what the list foresaw. A turn with nothing to say writes nothing.
 
 The file lives in the task directory, one per task, because parallel containers of one repository would overwrite each other in a shared file. The shared view is the glob the audit reads, `~/.fleet/tasks/*/*/friction.md`.
 
-An entry is a candidate. Skill `audit-harness` reads the entries first, finds each quote in that task's transcript, weighs an idea against what the runs show, and merges entries that share a cause. Nothing turns an entry into a change without that audit and the person's word. No text a container reads says that the audit follows.
+An entry is a candidate. Skill `audit-harness` reads the entries first, finds each quote in that task's transcript, weighs an entry without a quote against what the runs show, and merges entries that share a cause. Nothing turns an entry into a change without that audit and the person's word. No text a container reads says that the audit follows.
 
 ## Consequences
 

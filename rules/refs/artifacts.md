@@ -14,7 +14,7 @@ projects/      additional repos' project overlays, named by their workspace base
 ticket.md      the host's requirement, copied at start below the first line {{cli}} up writes, then the Acceptance criteria the analysis writes
 analysis.md    Findings, Decisions, Plan
 review.md      the one review of the whole branch: Review and Required fixes lines, findings, checks read, shared seams
-friction.md    what did not work, slowed or annoyed a turn, and what it would do better, one entry per thing; present once a turn wrote one
+friction.md    what a turn would tell whoever maintains this setup about how the work went, one entry per thing; present once a turn wrote one
 browser/       <run-id>/report.md, a list of frames, one line each with the criterion and verdict, beside the screenshots and a walkthrough video; scripts/, the login, seed and walk scripts every run reuses
 mockup/        on an order for one: index.html, the task's one board, and board.js: live pages of changes before they are built, one <slug>/ per mockup with its screenshots
 logs/          sessions/, activity.jsonl, usage.json, memory.json from the agent and {{cli}} down; image-stamp, the harness commit the container image was built from, from {{cli}} up; <skill>-<id>/ evidence
@@ -30,14 +30,12 @@ logs/          sessions/, activity.jsonl, usage.json, memory.json from the agent
 
 One short file per name above `logs/`. Top-level files are current state, never an archive: update them in place when their truth changes, or delete them when they no longer have a role.
 
-`friction.md` is the one top-level file a turn only appends to. An entry is one thing about the work as this turn met it: the rules, a skill, `{{cli}}`, a guard, the image, the order, the ticket, the project's setup or its notes.
+`friction.md` is the one top-level file a turn only appends to. An entry is one thing, in your own words and as long as it needs, about anything the turn worked with:
 
 ```text
-## <what happened, or what would be better, one line>
-Kind: <broken, slow, annoying or idea>
-Quote: <the command or the line of this turn that shows it, verbatim; none for an idea>
-Cost: <reruns, minutes waited, a stop for a person, or none>
-Better: <the change you would make, and where>
+## <the thing, one line>
+<what happened and what it cost, or what you would change and where>
+Quote: <the command or the line of this turn that shows it, verbatim, when there is one>
 ```
 
 - the Findings of `analysis.md` are anchored to the analyzed commit; its Decisions and Plan change in place

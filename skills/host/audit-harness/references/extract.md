@@ -14,7 +14,7 @@ stat -f '%Sm %z %N' -t '%F_%T' ~/.claude/projects/*/*.jsonl ~/.pi/agent/sessions
   | awk '$1 ~ /^<YYYY-MM-DD>/' | sort
 ```
 
-A container writes what did not work, slowed or annoyed a turn, and what it would do better, into `~/.fleet/tasks/<repo>/<sandbox>/friction.md`, one `## ` entry per thing with its `Kind:`, `Quote:`, `Cost:` and `Better:` lines:
+A container writes what it would tell whoever maintains the setup about how a turn went into `~/.fleet/tasks/<repo>/<sandbox>/friction.md`, one `## ` entry per thing in its own words, with a `Quote:` line where the turn had one:
 
 ```bash
 stat -f '%Sm %z %N' -t '%F_%T' ~/.fleet/tasks/*/*/friction.md | awk '$1 >= "<YYYY-MM-DD>"' | sort

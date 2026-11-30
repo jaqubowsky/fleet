@@ -14,7 +14,7 @@ Use the session the user names, or the current session by default, with its chil
 
 ## 2. Find friction
 
-Start with what the containers wrote themselves: each `friction.md` of the window, listed as [references/extract.md](references/extract.md) says. An entry is a candidate, not a finding: find its quote in that task's transcript before counting it, weigh an `idea` against what the runs show, and count entries that share a cause as one.
+Start with what the containers wrote themselves: each `friction.md` of the window, listed as [references/extract.md](references/extract.md) says. An entry is a candidate, not a finding: find its quote in that task's transcript before counting it, weigh one without a quote against what the runs show, and count entries that share a cause as one.
 
 Then look for mistakes, repeated commands, tool errors, user corrections, slow navigation, missing information and oversized tool results, and for anything the agent or the person said was annoying or could be done better. Include instructions that were followed but produced a bad outcome, and the person's own habits that cost turns, such as a setting on the Mac that stops the work.
 
