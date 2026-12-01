@@ -436,7 +436,7 @@ test("pi refuses an edit or a shell redirect into its own home, and leaves reads
 
 	for (const [toolName, input, cwd] of [
 		["edit", { path: "~/.pi/agent/settings.json" }],
-		["write", { path: "/Users/me/.pi/skills/host/grilling/SKILL.md" }],
+		["write", { path: "/Users/me/.pi/skills/host/brain/SKILL.md" }],
 		["edit", { path: "settings.json" }, "/Users/me/.pi/agent"],
 		["bash", { command: "echo x > ~/.pi/agent/AGENTS.md" }],
 		["bash", { command: "printf y >> $HOME/.pi/agent/config.yml" }],
