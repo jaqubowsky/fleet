@@ -24,7 +24,7 @@ What a removed comment said goes into a name, the structure or a test name. Neit
 
 Done when `touched-comments` prints nothing in the mode used and exits 0.
 
-## 3. Four reads
+## 3. Five reads
 
 Read the range once for each, and take every case out:
 
@@ -32,6 +32,7 @@ Read the range once for each, and take every case out:
 2. Dead code, which nothing reads. `git grep` the name across the repository before calling it unused.
 3. The same rule, constant or shape written twice in what the range adds.
 4. Code unlike the rest of its file: another pattern, naming or structure than the code around it uses for the same job.
+5. A lint or type directive the range adds, such as `eslint-disable` or `@ts-expect-error`, whose rule guards correctness: fix what it silences.
 
 Done when every read has its cases fixed, and the tests of the changed files pass again.
 
