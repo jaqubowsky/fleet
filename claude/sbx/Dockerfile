@@ -34,6 +34,9 @@ RUN playwright-cli install --skills -g \
 COPY --chmod=0755 container/base-worktree.sh /usr/local/bin/base-worktree
 COPY --chmod=0755 container/ci-wait.sh /usr/local/bin/ci-wait
 COPY --chmod=0755 container/touched-comments.sh /usr/local/bin/touched-comments
+COPY --chmod=0755 <<'EOF' /usr/local/bin/sbx-claude-hook
+#!/bin/sh
+EOF
 
 COPY settings.json    /etc/claude-code/managed-settings.json
 
