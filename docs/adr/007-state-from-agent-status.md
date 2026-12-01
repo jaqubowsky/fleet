@@ -10,7 +10,7 @@ For pi and Claude, the agent writes no task state. The agent's own status says w
 
 ## Considered options
 
-- Task state in `status.md`, with an automatic error stop recorded there and cleared by the main agent's next successful tool. Dropped for the cost and the staleness in Context: one recovered container still sent three identical blocked notifications in 84 seconds.
+- Task state in `status.md`, with an automatic error stop recorded there and cleared by the main agent's next successful tool. Dropped for the 187 `status.md` writes in Context and for status that went stale after provider errors.
 - A session handoff with a fresh session per commit. Dropped because it would cut processed input by at most 20% while response time stayed flat.
 
 ## Consequences
