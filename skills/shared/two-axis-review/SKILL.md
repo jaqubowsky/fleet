@@ -11,7 +11,7 @@ Review one diff, uncommitted work over `HEAD` or `HEAD` against a fixed point: d
 ### 1. Pin the diff
 
 - Uncommitted work, before its commit or named by the user: `git add -A -N` so new files show, then `git diff HEAD --stat` is non-empty before anything else runs. The range is `<HEAD-sha>..working tree`.
-- Otherwise the fixed point is what the user named: a commit, a branch, `main`, `HEAD~3`; for a review of the delta your seat's rules order, the head the last `review.md` proved, from its Range line; missing, ask for it. `git rev-parse <fixed-point>` and `git rev-parse HEAD` both resolve and `git diff <fixed-point>...HEAD --stat` is non-empty before anything else runs.
+- Otherwise the fixed point is what the user named: a commit, a branch, `main`, `HEAD~3`; for a review of the delta your seat's rules order, the head the last `review.md` proved, from its Range line; missing, ask for it. When a rebase left that head off the branch, `git diff <old-base> <old-head> | git patch-id --stable` against the same for `<new-base> HEAD`: equal ids mean the review stands and nothing is left to review; different ids leave only what `git range-diff <old-base>..<old-head> <new-base>..HEAD` shows changed. `git rev-parse <fixed-point>` and `git rev-parse HEAD` both resolve and `git diff <fixed-point>...HEAD --stat` is non-empty before anything else runs.
 
 Keep the range `<base-sha>...<head-sha>` in SHAs from here on: the review proves this head and no other.
 
