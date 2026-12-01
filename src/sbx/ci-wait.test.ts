@@ -22,6 +22,7 @@ function ciWait(
 		mergeable?: string;
 		summary?: string;
 		reviews?: string;
+		hint?: boolean;
 	},
 	...args: string[]
 ) {
@@ -32,7 +33,7 @@ function ciWait(
 case "$*" in
   *"issues/7/comments"*) printf '${gh.summary ?? ""}' ;;
   *"pulls/7/reviews"*) printf '${gh.reviews ?? ""}' ;;
-  *"pulls/7 --jq .head.sha"*) echo '${gh.head ?? sha}' ;;
+  *"pulls/7 --jq .head.sha"*) ${gh.hint ? `printf 'hint: if you need to wait for this pull request, use this instead of polling:\\n    gh event listen --resource x\\n  - It prints the first event.\\n' >&2; ` : ""}echo '${gh.head ?? sha}' ;;
   *"pulls/7 --jq .mergeable_state"*) echo '${gh.mergeable ?? "clean"}' ;;
   *"run list"*"conclusion --jq"*) echo '${gh.ran ?? gh.total}' ;;
   *"run list"*"select"*)
@@ -198,4 +199,12 @@ test("a short head sha stops before the first read", () => {
 
 	assert.equal(run.status, 2);
 	assert.match(run.out, /head read failed/);
+});
+
+test("gh's polling hint stays out of the wait's output, and a failed read still shows", () => {
+	const run = ciWait({ pending: "0", total: "2", state: "success", hint: true, failedReads: 1 });
+
+	assert.equal(run.status, 0);
+	assert.doesNotMatch(run.out, /hint:|event listen|prints the first event/);
+	assert.match(run.out, /failed to get runs: EOF/);
 });

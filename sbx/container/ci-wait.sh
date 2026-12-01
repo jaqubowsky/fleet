@@ -11,6 +11,10 @@ shas() {
   ! grep -qvxE '([0-9a-f]{40})?' <<<"$1"
 }
 
+gh() {
+  command gh "$@" 2> >(grep -v -e '^hint: ' -e '^    gh event listen ' -e '^  - ' >&2)
+}
+
 summary_note() {
   [[ "$1" =~ ^(([0-9a-f]{40}|none)\ (pending|reviewing|review-paused|skip-review|rate-limited|failure))?$ ]]
 }
