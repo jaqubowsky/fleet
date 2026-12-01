@@ -1,9 +1,5 @@
 # Run a simplicity pass before the checks, and check added comments with a script
 
-## Status
-
-Accepted. Its pattern list and its `added-comments` check are replaced by [022](022-slim-delivery-chain.md).
-
 ## Context
 
 Containers kept adding comments and leaving dead or needlessly complex code although `rules/core.md` forbids comments and asks for the smallest code. On FLO-2093 and FLO-2094 the host had to order a comment sweep and a simplicity pass by hand, and the pass found a pass-through `handlers.ts`, one-caller functions, guards nothing showed failing, props no caller passed, and 59 pl and 47 en translation keys nothing read.
@@ -39,10 +35,8 @@ Asked outright, the agent finds the cases with or without a list. The order is w
 
 ## Decision
 
-Skill `simplicity-pass` runs over the branch's whole diff once a round's last code is written, before the checks that close it: `sbx/container/sandbox.md` names it under `## Every round`, and `deliver-ticket` runs it after the last slice's commit and before the branch update. Its pattern list is one sentence, since the full list scored the same; it keeps two guards from the person's notes, a module entry file is a boundary and a duplicate counts only inside one module.
-
-`added-comments origin/<base>` in `sbx/container/` is the comment check, copied into both images: it reads the diff, so it sees every write path. It prints each comment line the range adds as `added`, or `changed` where it rewords a base comment, and skips a comment that moved with its code. It must print nothing when the branch leaves the container, which also covers review fixes written after the pass.
+Skill `simplicity-pass` runs over the branch's whole diff once a round's last code is written, before the checks that close it: `sbx/container/sandbox.md` names it under `## Every round`, and `deliver-ticket` runs it after the last slice's commit and before the branch update. What the pass checks, and the comment script it runs, are in [022](022-slim-delivery-chain.md). The script reads the diff, so it sees every write path.
 
 ## Consequences
 
-The checks and the review run once, on the code the pass leaves. Every round that writes code pays for one read of the whole branch diff, so a later round mostly reports `none found`. A real container run has not yet confirmed the pass in production. The script ran its tests on BSD awk; the container's awk is first exercised by CI.
+The checks and the review run once, on the code the pass leaves. Every round that writes code pays for one read of the whole branch diff, so a later round mostly reports `none found`. A real container run has not yet confirmed the pass in production.

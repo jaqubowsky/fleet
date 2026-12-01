@@ -1,9 +1,5 @@
 # Let an overlay give the standing word to land
 
-## Status
-
-Accepted.
-
 ## Context
 
 The host lands a container only on the person's word, every time. The repository profile already lets the host push, merge and close containers on its own (`push`, `merge` and `down` at `auto`), so in such a repository the land is the one step that still waits for a person. On 2026-11-09 the person handed `jaqubowsky/gimnasios` over whole: "to będzie wszystko autonomicznie tutaj się działo, full projekt e2e przez agenta". That repository works without pull requests, so every finished container would stop at the land.

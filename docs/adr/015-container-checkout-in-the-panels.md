@@ -1,9 +1,5 @@
 # Show a container's changes in Herdr app's Changes view
 
-## Status
-
-Accepted.
-
 ## Context
 
 The person wanted the tab bar's Changes button to show what a container's agent changed while it works, read the way GitHub's "Files changed" view shows a pull request, and only to look: no commit box, no marks of what was read. Browsing the container's whole checkout file by file was not needed. Herdr app's shipped `changes` panel runs `git` in the shown pane's folder, which for a container tab is the host checkout the container was cloned from, not the container's private checkout inside the sandbox. Shipped mods are read-only and replaced on every start; a mod cannot import a file outside its own folder, even through a symlink, so a shipped panel cannot be wrapped. A clone of one is never updated by Herdr app. `sbx exec` starts a stopped container, and a container's private checkout path and base are known only to fleet.

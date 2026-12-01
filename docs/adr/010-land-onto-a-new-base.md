@@ -1,9 +1,5 @@
 # Land onto a new base, and skip repositories without work
 
-## Status
-
-Accepted.
-
 ## Context
 
 `fleet up` records each repository's base branch, the base commit and the task branch in the task's manifest. `fleet land` used to trust that record for the whole task. The audit of 2026-10-16 found three ways the record went stale on flowMEE:

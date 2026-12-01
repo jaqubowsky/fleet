@@ -1,9 +1,5 @@
 # Keep every repository's runbook in its own task root
 
-## Status
-
-Accepted. Replaces the group roots that `88271e6` introduced for multi-repository tasks.
-
 ## Context
 
 Since `88271e6`, a multi-repository task lived under `~/.fleet/tasks/groups/<repo-names>-<hash>/` with a runbook of its own. That commit recorded only that "a new multi-repository task has its own group root, not the first repo's runbook". In FLO-1895 the cost showed:
@@ -20,9 +16,9 @@ For pi and Claude alike, a task lives under its primary repository's root, `~/.f
 
 `fleet up` creates each other repository's `~/.fleet/tasks/<repo>/runbook` and mounts it read-write at the same absolute path. It skips one whose path equals the primary's.
 
-The container rules name where each runbook is, and they say to read each one's `gotchas.md` before the first gate and its `run.sh` before the first app start. A fact about one repository goes into that repository's runbook. Wiring between repositories (a callback address, ports, start order) goes into the runbook of the repository that calls the other.
+The container rules name where each runbook is, and they say to read each one's `gotchas.md` as [025](025-gotchas-read-by-section.md) describes and its `run.sh` before the first app start. A fact about one repository goes into that repository's runbook. Wiring between repositories (a callback address, ports, start order) goes into the runbook of the repository that calls the other.
 
-No set-level runbook exists. The check that every `--repo` has a distinct GitHub origin moves to where `up` plans the repositories.
+A `fleet bench` run keeps its own copy of the primary's runbook, as [017](017-internal-benchmark.md) describes. No set-level runbook exists. The check that every `--repo` has a distinct GitHub origin moves to where `up` plans the repositories.
 
 ## Consequences
 

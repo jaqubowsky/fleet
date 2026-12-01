@@ -1,9 +1,5 @@
 # Slim the delivery chain to one pass, one review and one walk
 
-## Status
-
-Accepted. Replaces the pattern list and the `added-comments` check of [014](014-simplicity-pass-before-the-checks.md), the analysis page of [019](019-plan-approved-before-the-code.md), and the loop of [016](016-babysit-after-pull-request.md) for a pull request from a one-slice Plan.
-
 ## Context
 
 An audit of the container runs of 2026-11-08 to 2026-11-15 read 88 transcripts: 85 tasks with usage, $1658, a median task of $17 and 49 active minutes. The person asked for the fewest skills and rules that still get a ticket delivered. Per step, the runs showed:
@@ -37,7 +33,10 @@ The chain of a delivery is: analysis, the Plan's approval, the slices, the simpl
 - The container rules state the commit format and how to stop a started process.
 - A task that comes out as one slice modifying no seam another caller uses writes a short analysis, and a pull request whose Plan has one slice gets one babysit round.
 
-Left out on purpose: a router skill with playbooks, a separate simplifier sub-agent, and a structural review as a step of its own. The pass has no point on `any` or casts, since the runs hold almost none.
+## Considered options
+
+- A router skill with playbooks, a separate simplifier sub-agent, and a structural review as a step of its own. Left out; the pass has no point on `any` or casts, since the runs hold almost none.
+- The chain before this one: an `analysis.html` page from skill `analysis-page`, a pass with a pattern list and the `added-comments` script, a babysit loop for every pull request, a review of every unreviewed commit, and `check-regressions`. Dropped for the counts in the Context table.
 
 ## Consequences
 

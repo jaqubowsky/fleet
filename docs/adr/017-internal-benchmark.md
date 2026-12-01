@@ -1,9 +1,5 @@
 # Rerun frozen past tickets under a variant image
 
-## Status
-
-Accepted. Narrows 008 for bench runs: a bench task lives under its own run directory with a copy of the primary's runbook, not under the repository's task root.
-
 ## Context
 
 The person wants to compare a model or seat swap on real past flowMEE tickets before making it. A run should show what each variant delivered, how long it took and how many tokens it used. A run costs about an hour and $28 of the account's limit (flo-2060, 2026-11-03), so two variants on two tasks with two reps cost about eight hours, and the bench is kept for the swap no cheaper check compares. A rule change is measured with a micro-eval (018) or with the usage and screenshot reads of ordinary tickets delivered before and after it. Three facts shaped how a run can be made.

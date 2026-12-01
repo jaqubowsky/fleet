@@ -1,9 +1,5 @@
 # Claude containers reach Anthropic through a forwarder on the Mac
 
-## Status
-
-Accepted.
-
 ## Context
 
 The person holds two Claude subscriptions, work and private, and wants to switch the account the containers bill while they run (2026-11-12: "ja bym chciał to móc zmieniać na żywo"), and to let one host session keep its containers on one account while another uses the other.

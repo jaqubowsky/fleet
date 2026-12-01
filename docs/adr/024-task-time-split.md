@@ -1,12 +1,8 @@
 # Split a task's time into working and waiting
 
-## Status
-
-Accepted. Adds to the `logs/usage.json` of [005](005-runtime-analytics.md), whose running time stays container uptime with the waits inside it.
-
 ## Context
 
-A container's running time says how long it was up, not how long the agent worked. An audit of 61 containers of one repository over 2026-11-16 to 2026-11-30 had to read every transcript to learn where the hours went, and found that a container waits longer for its next steer than for CI. The person had said five times in that window that the work felt slow. No number a task leaves behind showed it.
+This adds to the `logs/usage.json` of [005](005-runtime-analytics.md), whose running time stays container uptime with the waits inside it. A container's running time says how long it was up, not how long the agent worked. An audit of 61 containers of one repository over 2026-11-16 to 2026-11-30 had to read every transcript to learn where the hours went, and found that a container waits longer for its next steer than for CI. The person had said five times in that window that the work felt slow. No number a task leaves behind showed it.
 
 ## Decision
 

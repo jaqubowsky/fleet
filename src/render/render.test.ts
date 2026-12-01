@@ -1072,7 +1072,7 @@ for (const name of Object.keys(KINDS) as (keyof typeof KINDS)[]) {
 				);
 				assert.match(
 					core,
-					/A decision a later change could undo unknowingly becomes an ADR in `docs\/adr\/`, in the format the ADRs there use\. A ticket's own decisions go into its issue/,
+					/A decision a later change could undo unknowingly becomes an ADR in `docs\/adr\/`, in the format the ADRs there use\. The code says what holds, the ADR says why\. A decision that replaces an ADR's decision deletes that ADR, or the part it replaces, and names the dropped approach under `## Considered options` in the new one\. A ticket's own decisions go into its issue/,
 				);
 			}
 			assert.match(

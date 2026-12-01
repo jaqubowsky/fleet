@@ -1,9 +1,5 @@
 # Let a container write down what the harness cost it
 
-## Status
-
-Accepted.
-
 ## Context
 
 The harness learns about its own friction only from an audit of session transcripts, which the person orders and which reads megabytes to find a handful of losses. The container that lost the rerun knows it at the moment it happens. Teams that let an agent report such losses found the reports useful and unreliable at once: Lovable's "vent" tool gave about one mergeable fix per five messages at a false-positive rate near 50%, and one agent sent 43 reports within minutes; PostHog verifies every cluster of its agents' answers before fixing anything, and writes "We can't trust agents at face value". On 2026-11-30 the person asked for a document containers write to after a run with what annoyed them about the harness.

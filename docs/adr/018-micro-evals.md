@@ -1,9 +1,5 @@
 # Test one rule at one decision point with fresh read-only runs
 
-## Status
-
-Accepted. Narrows 017 for rule wording: full-ticket runs stay for a model or seat swap, and a rule's wording, a needless rule, a false instruction or a proof choice is tested as a micro-eval.
-
 ## Context
 
 A full-ticket bench run costs hours and hundreds of requests, and a rule that matters at one decision point is diluted across the whole ticket. T3 Code's evals test one prompt at one decision point. A case must fail on the old text and pass on the new, and controls guard against overcorrection. Four facts from the host shaped how a run can be made here (2026-11-03).
@@ -15,7 +11,7 @@ A full-ticket bench run costs hours and hundreds of requests, and a rule that ma
 
 ## Decision
 
-A micro-eval is a fresh `claude -p` turn on the host. It is never a resumed or forked transcript. `fleet eval run --variant <harness root> --cases <id,...> [--reps n]` refuses a root with uncommitted changes and names the variant by its harness commit, as `fleet build --root` does. It renders that root's container seat into `~/.fleet/bench/evals/config`, replacing only `rules`, `refs`, `skills`, `agents` and `CLAUDE.md`, so the login there survives every render. The render points every `~/.claude/` path in that text at the config dir, so a rule's link to a ref or skill reads the variant's copy and not the person's host install. The container's `settings.json` is not copied, because its hooks point at paths inside the image; only its `effortLevel` and `autoMemoryEnabled` go into the config dir's `settings.json`, so the variant's thinking level runs too. The person's host guard lives in `~/.claude/settings.json`, so it does not load under the eval config dir.
+Full-ticket runs of [017](017-internal-benchmark.md) stay for a model or seat swap. A rule's wording, a needless rule, a false instruction or a proof choice is tested as a micro-eval. A micro-eval is a fresh `claude -p` turn on the host. It is never a resumed or forked transcript. `fleet eval run --variant <harness root> --cases <id,...> [--reps n]` refuses a root with uncommitted changes and names the variant by its harness commit, as `fleet build --root` does. It renders that root's container seat into `~/.fleet/bench/evals/config`, replacing only `rules`, `refs`, `skills`, `agents` and `CLAUDE.md`, so the login there survives every render. The render points every `~/.claude/` path in that text at the config dir, so a rule's link to a ref or skill reads the variant's copy and not the person's host install. The container's `settings.json` is not copied, because its hooks point at paths inside the image; only its `effortLevel` and `autoMemoryEnabled` go into the config dir's `settings.json`, so the variant's thinking level runs too. The person's host guard lives in `~/.claude/settings.json`, so it does not load under the eval config dir.
 
 A case lives outside the public repository, in `~/.fleet/bench/evals/cases/<id>/`:
 - `case.json` names the source, which is the transcript and line of the original run or of the person's correction, and the case's kind. A `bad` case reproduces a mistake a rule change should fix, so the baseline fails it. A `guard` case holds behaviour the baseline already has, as a regression check and as the test for deleting the rule behind it. A `control` is ordinary work the rule must not change.

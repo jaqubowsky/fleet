@@ -1,9 +1,5 @@
 # Wake on every new closing message, and on work that says nothing new
 
-## Status
-
-Accepted. Replaces the third-wake rule of [007](007-state-from-agent-status.md).
-
 ## Context
 
 The audit of 2026-10-20 matched every turn end in 12 containers against the host's wakes over two days. Six turn ends never reached the host. Each came after two `done` wakes since the last steer, and the watch dropped any third wake about the same state between steers, whatever its message. A container ending a turn to wait on a background job ("waiting on the typecheck") spent those two wakes, and its real closing message stayed silent: two requests to push, a staging result and a merged pull request. In four of the six the person asked the host what happened, up to 47 minutes later.
@@ -17,6 +13,10 @@ For pi and Claude alike, in `src/fleet/watch.ts`:
 - Every settle whose message differs from the last wake about that container wakes the host. An `idle` or `done` whose message the last wake already carried stays silent between steers, as before.
 - A container working 20 minutes without settling wakes the host unless its last message is new since the last wake about it; a container no wake has reached yet wakes at 20 minutes. After that check, each 15 minutes in which its message stays the same wakes the host.
 - When the stall tick finds more than five minutes missing since the previous tick, the Mac slept. The watch moves the working time of every container that held its state across the gap past it and wakes the host once, naming the ones that were working, because a command they ran across it may have timed out. A container whose state changed after the Mac woke keeps the time of that change.
+
+## Considered options
+
+- Dropping a third wake about the same state between steers, whatever its message. Dropped because it silenced the six closing messages in Context.
 
 ## Consequences
 

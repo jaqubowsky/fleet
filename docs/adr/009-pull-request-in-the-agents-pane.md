@@ -1,9 +1,5 @@
 # Show a container's pull request in the Agents pane
 
-## Status
-
-Accepted. Narrows the pull request line of [007](007-state-from-agent-status.md): `fleet ls` and the wake still read none.
-
 ## Context
 
 The person wanted to see, in Herdr app's Agents pane, which pull request each container's agent had opened, and to open it from there. Asking GitHub from the host for each container's branch would cost one request per container per check, and it would bring back the pull request reads 007 removed. A Herdr app mod can read files on the host, and the container's task directory is on the host. The shipped `agents` mod draws each row from the tab's name and the agent's status and has no place for data of its own; shipped mods are read-only.

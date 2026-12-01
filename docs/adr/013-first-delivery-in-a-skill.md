@@ -1,9 +1,5 @@
 # Keep a first delivery in a skill and every round's rules in the sandbox rules
 
-## Status
-
-Accepted.
-
 ## Context
 
 A container's always-loaded rules carried the whole first delivery: the analysis, the slices, the checks table, the branch update and the final checks. Later rounds, such as a pull request review round, need none of that, yet loaded it every turn. A micro-test on 2026-10-28 (`dt-stub-v2`, `dt-later`, 5 reps per arm on claude) scored the moved procedure as well as the always-loaded text once the ticket's first line named the skill, and the later round as well with the procedure gone.

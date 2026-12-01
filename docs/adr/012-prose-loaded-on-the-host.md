@@ -1,9 +1,5 @@
 # Load the prose catalogue on the host
 
-## Status
-
-Accepted. Narrows `dfdcce5`, which put the catalogue behind a pointer on both seats, to the container.
-
 ## Context
 
 Since `dfdcce5` the core rules reach `refs/prose.md` through a pointer: a reply or file past a few paragraphs, or a message to a person, reads it first. The audit of 2026-10-20 counted the reads over two days: the flowMEE host session, with 634 tool calls, opened it zero times, and one of twelve containers opened it. In that session 5 of the person's 110 turns asked what a reply meant, after replies that carried code names, hashes and test labels.

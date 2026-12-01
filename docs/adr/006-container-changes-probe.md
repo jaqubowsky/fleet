@@ -1,9 +1,5 @@
 # Read a container's changes inside the container
 
-## Status
-
-Accepted.
-
 ## Context
 
 Both pi and Claude run in private container checkouts. The person wants to inspect changes while an agent works, without opening a browser or asking the agent to run a command. The host checkout is not the container's checkout, and the container's checkout lives in the sandbox.

@@ -5,7 +5,7 @@ description: 'Delivering a ticket, a bug report or a feature from its first read
 
 # Deliver a ticket
 
-Every output goes in the task directory. Every step reads `CONTEXT.md`, when the repository has one, for the domain vocabulary that names in tests and code follow, and the ADRs touching the area, which bind it. An ADR the run's decisions need is proposed in its pull request, as a commit adding it under `docs/adr/`.
+Every output goes in the task directory. Every step reads the repository's glossary, `CONTEXT.md` or `GLOSSARY.md`, when it has one, for the domain vocabulary that names in tests and code follow, and the ADRs touching the area, for why the code is as it is. An ADR the run's decisions need is proposed in its pull request, as a commit adding it under `docs/adr/`.
 
 ## 1. Analyze
 

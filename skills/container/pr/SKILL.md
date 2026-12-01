@@ -5,7 +5,7 @@ description: 'Writing a pull request title and body. Use when a pull request is 
 
 # Pull request body
 
-The reader is a reviewer on GitHub who has the diff and this body, nothing else. The body answers three questions in order: what changed, what proves it works, what merging risks. Name things in the repository's own terms, those of its `CONTEXT.md` when it has one.
+The reader is a reviewer on GitHub who has the diff and this body, nothing else. The body answers three questions in order: what changed, what proves it works, what merging risks. Name things in the repository's own terms, those of its glossary, `CONTEXT.md` or `GLOSSARY.md`, when it has one.
 
 ## Template
 

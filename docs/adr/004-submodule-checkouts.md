@@ -1,9 +1,5 @@
 # Seed submodules from the container branch's recorded commits
 
-## Status
-
-Accepted.
-
 ## Context
 
 FLO-1851 and FLO-1885 inherited a submodule checkout that differed from the parent repository's gitlink. Task implementations left this unrelated difference untouched. Fleet land then refused the dirty checkout, requiring another host decision and container command.
