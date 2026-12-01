@@ -80,3 +80,15 @@ test("land with the standing word must still be bare", (t) => {
 
 	assert.equal(landPermission("fleet land claude-autonomous && git push", standing)?.decision, "deny");
 });
+
+test("a python script that edits text naming fleet land in backticks is no land", () => {
+	const script = "python3 - <<'EOF'\nopen('doc.md', 'w').write(\"run `fleet land <sandbox>` alone\")\nEOF";
+
+	assert.equal(landPermission(script), undefined);
+});
+
+test("a perl script whose backticks run fleet land is a land", () => {
+	const script = "perl - <<'EOF'\nprint `fleet land box | tail`;\nEOF";
+
+	assert.equal(landPermission(script)?.decision, "deny");
+});

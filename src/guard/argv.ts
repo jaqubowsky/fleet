@@ -11,17 +11,19 @@ const SPLIT = /^(-S|--split-string)(=?)(.*)$/s;
 const SHELL = /^(\S*\/)?(ba|z|da|k)?sh$/;
 const HC_VALUED = /^--(name|cwd|on|label|parent|env|timeout|if)$/;
 const REDIRECT = /^\d*(?:&>>?|>&|>>?\|?)/;
+const NO_BACKTICK_SHELL = /(^|[|;&\t ])(python3?|node)([\t ]|$)/;
 const INTERPRETER = /(^|[|;&\t ])((ba|z)?sh|python3?|node|perl|ruby|env)([\t ]|$)/;
 
 export function scan(subject: string): string {
 	const kept: string[] = [];
 	let delim = "";
 	let keep = false;
+	let literalBackticks = false;
 
 	for (const line of subject.split("\n")) {
 		if (delim) {
 			if (line.trim() === delim) delim = "";
-			else if (keep) kept.push(line);
+			else if (keep) kept.push(literalBackticks ? line.replaceAll("\x60", " ") : line);
 			continue;
 		}
 
@@ -38,6 +40,7 @@ export function scan(subject: string): string {
 
 		delim = rest.slice(1, end);
 		keep = INTERPRETER.test(line);
+		literalBackticks = NO_BACKTICK_SHELL.test(line);
 	}
 
 	return kept.join("\n");
