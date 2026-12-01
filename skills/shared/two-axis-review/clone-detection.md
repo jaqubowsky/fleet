@@ -15,7 +15,7 @@ awk -F'\t' 'NR==FNR { h[$1] = h[$1] " " $2 ":" $3; next } function hit(f, s, e, 
 rm "$REPORT/jscpd-report.json"
 ```
 
-`<range>` is the one `changed.txt` used: `<base>...<head>`, or `HEAD` for uncommitted work. The second `awk` is the whole filter: keep a clone pair only when one side overlaps a changed hunk. Paths in the report are relative to the scan root, so they match what `git diff` prints. `clones.txt` is what the brief pastes; `pairs.tsv` keeps every pair, so what the filter dropped can be checked.
+`<range>` is the one `changed.txt` used: `<base>...<head>`, or `HEAD` for uncommitted work. The second `awk` is the whole filter: keep a clone pair only when one side overlaps a changed hunk. Paths in the report are relative to each directory jscpd scans, so the scan stays on `.`: a scan narrowed to `apps/api/src/...` names files without that prefix, and the filter then keeps nothing. `clones.txt` is what the brief pastes; `pairs.tsv` keeps every pair, so what the filter dropped can be checked.
 
 ## Four rules bind this step
 
