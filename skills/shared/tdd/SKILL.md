@@ -26,6 +26,7 @@ A **seam** is the public boundary you test at: the interface where you observe b
 
 - **Implementation-coupled**: mocks internal collaborators, tests private methods, or verifies through a side channel (querying the database instead of using the interface). The tell: the test breaks when you refactor but behavior hasn't changed.
 - **Tautological**, the assertion recomputes the expected value the way the code does (`expect(add(a, b)).toBe(a + b)`, a snapshot derived by hand the same way, a constant asserted equal to itself), so it passes by construction and can never disagree with the code. Expected values must come from an independent source of truth, a known-good literal, a worked example, the spec.
+- **Vacuous negative**, the test asserts that something does not happen, such as no email sent or no error thrown, and passes because the trigger never fired. Pair it with a test where the trigger fires and the thing happens.
 - **Horizontal slicing**, writing all tests first, then all implementation. Bulk tests verify _imagined_ behavior: you test the _shape_ of things rather than user-facing behavior, the tests go insensitive to real changes, and you commit to test structure before understanding the implementation. Work in **vertical slices** instead, one test → one implementation → repeat, each test a **tracer bullet** that responds to what the last cycle taught you.
 
 ## Rules of the loop
@@ -33,5 +34,6 @@ A **seam** is the public boundary you test at: the interface where you observe b
 - **Bug report -> regression test first.** Show the red, then the fix.
 - **Red before green.** Write the failing test first, then only enough code to pass it. Don't anticipate future tests or add speculative features.
 - **Every red leaves a log.** Save the right red's output to `logs/tdd-<ticket>/<test-name>.log` where your seat's rules keep outputs, or name it in your reply when they keep none. It is the review's only evidence that the test can fail.
+- **Green on the first run proves nothing yet.** Break the behavior the test covers, such as an early return or a flipped condition, rerun, then revert the break. Red means the behavior already exists: say so and keep the test. Still green means the assertion or the seam misses the behavior: fix the test first. For a bug, a green repro has not reproduced it: change the setup until it fails the way the report says.
 - **A red test accuses the code, not itself.** [red.md](red.md) is the procedure for every failure in the loop.
 - **Refactoring is not part of the loop.** It belongs after green, before the gate, not inside the red → green implementation cycle.
