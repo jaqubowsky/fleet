@@ -12,7 +12,7 @@ At fleet down, extend the existing logs/usage.json with runtime coverage, elapse
 
 Include recorded tool calls and failures by tool and agent, plus the branch and head. Do not interpret failed tools as task accuracy or invent acceptance outcomes or TPS.
 
-With complete runtime coverage, flag gaps between recorded tool completions that contain at least the existing 20-minute stall threshold of running time. Exclude stopped periods from that calculation. These gaps are candidates for investigation, not confirmed stalls. Keep running time as container uptime, including waits, rather than claiming active agent work or subtracting unexplained gaps.
+With complete runtime coverage, flag gaps between recorded tool completions that contain at least the stall threshold of [011](011-wake-on-news.md) of running time. Exclude stopped periods from that calculation. These gaps are candidates for investigation, not confirmed stalls. Keep running time as container uptime, including waits, rather than claiming active agent work or subtracting unexplained gaps.
 
 ## Consequences
 

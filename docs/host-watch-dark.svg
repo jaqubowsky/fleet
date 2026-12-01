@@ -22,7 +22,7 @@
         <text x="20" y="96" class="h">checks the evidence, lands on your word</text>
         <text x="620" y="72" class="t">asks a question</text>
         <text x="620" y="96" class="h">answers it, or asks you</text>
-        <text x="20" y="232" class="t">stalls 20 minutes</text>
+        <text x="20" y="232" class="t">stalls 15 minutes</text>
         <text x="20" y="256" class="h">looks at what it's doing</text>
         <text x="620" y="232" class="t">hits the usage limit</text>
         <text x="620" y="256" class="h">resumes it after the reset</text>

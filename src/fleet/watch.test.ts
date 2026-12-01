@@ -585,30 +585,30 @@ function works(t: TestContext) {
 	return { ...fixture, wakes, minutes, sleep };
 }
 
-test("a container no wake has reached yet wakes the host after 20 minutes of work, with how long it has worked", (t) => {
+test("a container no wake has reached yet wakes the host after 15 minutes of work, with how long it has worked", (t) => {
 	const { wakes, minutes } = works(t);
 
-	minutes(20);
+	minutes(15);
 
-	assert.deepEqual(wakes, [`[fleet] claude-worker: working 20m without settling\n\n${REPORT}`]);
+	assert.deepEqual(wakes, [`[fleet] claude-worker: working 15m without settling\n\n${REPORT}`]);
 });
 
-test("a container that said nothing new since its last wake wakes the host after 20 minutes of work", (t) => {
+test("a container that said nothing new since its last wake wakes the host after 15 minutes of work", (t) => {
 	const { status, wakes, minutes } = works(t);
 
 	status("t20", "idle");
 	t.mock.timers.tick(1000);
 	status("t20", "working");
-	minutes(20);
+	minutes(15);
 
 	assert.equal(wakes.length, 2);
-	assert.match(wakes[1], /working 20m without settling/);
+	assert.match(wakes[1], /working 15m without settling/);
 });
 
 test("a container whose last message moves on keeps working without waking the host", (t) => {
 	const { said, wakes, minutes } = works(t);
 
-	minutes(20);
+	minutes(15);
 	said["claude-worker"] = "Unit tests green; starting the e2e run.";
 	minutes(15);
 	const moving = wakes.length;
@@ -616,7 +616,7 @@ test("a container whose last message moves on keeps working without waking the h
 
 	assert.equal(moving, 1);
 	assert.equal(wakes.length, 2);
-	assert.match(wakes[1], /working 50m without settling/);
+	assert.match(wakes[1], /working 45m without settling/);
 });
 
 test("a container that said something new since its last wake works on without waking the host", (t) => {
@@ -638,14 +638,14 @@ test("a sleep of the Mac wakes the host once and does not count as working time"
 	sleep(3 * 60 * 60_000);
 	minutes(1);
 	const afterSleep = [...wakes];
-	minutes(13);
+	minutes(8);
 	const beforeStall = wakes.length;
 	minutes(1);
 
 	assert.equal(afterSleep.length, 1);
 	assert.match(afterSleep[0], /^\[fleet\] watch: this Mac slept from \d\d:\d\d to \d\d:\d\d while claude-worker worked;/);
 	assert.equal(beforeStall, 1);
-	assert.match(wakes[1], /working 20m without settling/);
+	assert.match(wakes[1], /working 15m without settling/);
 });
 
 test("a container that starts working after the Mac wakes counts its work from then", (t) => {
@@ -655,10 +655,10 @@ test("a container that starts working after the Mac wakes counts its work from t
 	t.mock.timers.tick(1000);
 	sleep(3 * 60 * 60_000);
 	status("t20", "working");
-	minutes(20);
+	minutes(15);
 
 	assert.equal(wakes.length, 2);
-	assert.match(wakes[1], /working 20m without settling/);
+	assert.match(wakes[1], /working 15m without settling/);
 });
 
 test("a settle hc reports again within the same turn wakes once", (t) => {

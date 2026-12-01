@@ -528,7 +528,7 @@ test("down flags long tool-activity gaps without calling them stopped time", () 
 	const usage = JSON.parse(io.files[`${task}/logs/usage.json`]);
 	assert.equal(usage.runtime.running_ms, 3600_000);
 	assert.equal(usage.runtime.stopped_ms, 0);
-	assert.equal(usage.tools?.silence_threshold_ms, 20 * 60_000);
+	assert.equal(usage.tools?.silence_threshold_ms, 15 * 60_000);
 	assert.deepEqual(usage.tools?.activity_gaps, [{ from: "2026-09-21T12:20:00.000Z", to: "2026-09-21T13:00:00.000Z", running_ms: 40 * 60_000 }]);
 });
 
