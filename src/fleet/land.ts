@@ -157,11 +157,10 @@ export function land(input: LandInput, io: Io): void {
 			);
 		if (input.branch) working[0].branch = input.branch;
 		if (input.base) working[0].entry.base = input.base;
-		for (const { entry, refs } of working)
-			if (input.branch && ref(entry.repo, `${refs}/landed`, io))
-				throw new Error(
-					`${entry.name}: ${refs}/landed already anchors the recorded branch ${entry.branch}; --branch would move that anchor, so land without it`,
-				);
+		const moved = input.branch && input.branch !== working[0].entry.branch
+			? moveAnchor(working[0], io)
+			: false;
+		if (moved && manifest) saveRepositories(input.sandbox, manifest.task, manifest, io);
 		for (const landing of working)
 			fetch(landing, input.sandbox, input.push === true || Boolean(input.base), io);
 		const moves = working.map((landing) => preflight(landing, input, io));
@@ -183,6 +182,21 @@ export function land(input: LandInput, io: Io): void {
 	} finally {
 		for (const landing of landings) io.log(progress(landing, io));
 	}
+}
+
+function moveAnchor(landing: Landing, io: Io): boolean {
+	const { entry, refs, branch } = landing;
+	const anchored = ref(entry.repo, `${refs}/landed`, io);
+	if (!anchored) return false;
+	const base = `origin/${entry.base}`;
+	io.git(["fetch", "--quiet", "origin", entry.base], entry.repo);
+	if (!onBase(entry.repo, anchored, base, io))
+		throw new Error(
+			`${entry.name}: ${refs}/landed anchors ${entry.branch}, which ${base} does not hold yet; land ${entry.branch} without --branch, or land ${branch} once ${entry.branch} is merged`,
+		);
+	io.log(`${entry.name}: ${entry.branch} is merged into ${base}; the anchor moves to ${branch}`);
+	entry.branch = branch;
+	return true;
 }
 
 function idle(landing: Landing, sandbox: string, io: Io): boolean {

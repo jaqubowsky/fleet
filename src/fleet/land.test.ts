@@ -606,7 +606,7 @@ const multi = {
 	],
 };
 
-test("--branch is refused once the repository has a landed anchor", (t) => {
+test("--branch is refused while the anchored branch is not merged into the base", (t) => {
 	const f = fixture(t, ["one"], { owner: "acme" });
 	land(f.input(), f.io);
 	const landed = f.landed(0);
@@ -615,10 +615,29 @@ test("--branch is refused once the repository has a landed anchor", (t) => {
 
 	assert.throws(
 		() => land(f.input({ branch: "other" }), f.io),
-		/acme\/one: .*refs\/fleet\/pi-a\/one\/landed.*recorded branch task/,
+		/acme\/one: .*refs\/fleet\/pi-a\/one\/landed anchors task, which origin\/main does not hold yet/,
 	);
 	assert.equal(f.landed(0), landed);
 	assert.throws(() => f.git(f.repos[0].repo, "show-ref", "--verify", "refs/heads/other"));
+});
+
+test("--branch moves the anchor once the anchored branch is merged into the base", (t) => {
+	const f = fixture(t, ["one"], { owner: "acme" });
+	land(f.input(), f.io);
+	const host = f.repos[0].repo;
+	f.git(host, "cherry-pick", "--quiet", f.landed(0));
+	f.git(host, "push", "--quiet", "origin", "main");
+	f.git(f.guests[0], "fetch", "--quiet", "origin");
+	f.git(f.guests[0], "switch", "--quiet", "-c", "other", "origin/main");
+	const next = f.commit(f.guests[0], "next work");
+
+	land(f.input({ branch: "other" }), f.io);
+
+	assert.equal(f.landed(0), next);
+	assert.equal(f.git(host, "rev-parse", "refs/heads/other"), next);
+	const manifest = JSON.parse(f.io.files[`${f.root}/.fleet/config/fleet/pi-a.json`]);
+	assert.equal(manifest.repositories[0].branch, "other");
+	assert.ok(f.io.lines.some((line) => /task is merged into origin\/main; the anchor moves to other/.test(line)));
 });
 
 test("--branch and --base are refused while several repositories hold work", () => {
