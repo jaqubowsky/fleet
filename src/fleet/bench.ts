@@ -17,7 +17,7 @@ head="$(git rev-parse HEAD)" || exit 1
 bundled=0
 if ! git merge-base --is-ancestor HEAD "$base"; then git bundle create --quiet "$2" "$base..HEAD" || exit 1; bundled=1; fi
 printf '%s\t%s\t%s' "$head" "$(git status --porcelain | wc -l | tr -d ' ')" "$bundled"`;
-const HIDDEN = new Set(["ticket.md", "task.json", "rubric.md"]);
+const HIDDEN = new Set(["ticket.md", "task.json", "rubric.md", "runbook"]);
 
 const unticked = (ticket: string | undefined) => /^\s*[-*] \[ \]/m.test(ticket ?? "");
 const LIMIT = /hit your [^\n]*limit[^\n]*/i;
@@ -35,7 +35,7 @@ type BenchInput = {
 	timeoutMs: number;
 };
 
-type Seed = { ticket: string; spec: string; base: string; attachments: string[] };
+type Seed = { ticket: string; spec: string; base: string; attachments: string[]; runbook: boolean };
 
 export function settle(sandbox: string, io: Io, timeoutMs: number, start: () => void): Promise<Settled> {
 	const settled = new RegExp(`^\\[fleet\\] ${sandbox}: (done|idle|blocked|error)(?:\\n\\n([\\s\\S]*))?$`);
@@ -60,7 +60,8 @@ function readSeed(dir: string, io: Io): Seed {
 	if (ticket === undefined || spec === undefined) throw new Error(`${dir} needs ticket.md and task.json`);
 	const { base } = JSON.parse(spec) as { base?: string };
 	if (!base) throw new Error(`${dir}/task.json names no base`);
-	return { ticket, spec, base, attachments: io.list(dir).filter((name) => !HIDDEN.has(name)) };
+	const files = io.list(dir);
+	return { ticket, spec, base, attachments: files.filter((name) => !HIDDEN.has(name)), runbook: files.includes("runbook") };
 }
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -117,6 +118,7 @@ export async function benchRun(input: BenchInput, io: Io, wait: Wait = settle): 
 			io.log(`${run.sandbox}: ${outcome.status} -> ${run.dir}`);
 		};
 		io.mkdir(run.dir);
+		if (seed.runbook) io.run("cp", ["-R", `${seeds}/${run.task}/runbook`, `${run.dir}/runbook`]);
 		try {
 			await up(
 				{

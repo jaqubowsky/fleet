@@ -189,6 +189,20 @@ test("bench run puts each task and rep up on its frozen base, steers it, and kee
 	for (const name of names) assert.ok(down.some((line) => line === `fleet down --force ${name}`), down.join("\n"));
 });
 
+test("a seed's own runbook stands in for the shared one in each run, and never lands in the task directory", async () => {
+	const { io } = bench();
+	const list = io.list;
+	io.list = (dir) => (dir === `${seeds}/t2` ? ["ticket.md", "task.json", "runbook"] : list(dir));
+
+	await benchRun({ root: "/root", repo, image: "my-claude:x", tasks: ["t2"], reps: 1, parallel: 1, timeoutMs: 1 }, io, outcome("done", "Done."));
+
+	const copies = io.calls.filter((c) => c[0] === "run" && c[1] === "cp");
+	const seeded = copies.findIndex((c) => c[3] === `${seeds}/t2/runbook` && c[4] === `${runs}/t2-1/runbook`);
+	assert.ok(seeded >= 0, JSON.stringify(copies));
+	assert.ok(seeded < io.calls.findIndex((c) => c[0] === "herdr-app"), "the seed's runbook is in place before the container comes up");
+	assert.ok(!copies.some((c) => c[3] === `${seeds}/t2/runbook` && c[4] !== `${runs}/t2-1/runbook`));
+});
+
 test("bench run refuses before anything starts when two runs would share a sandbox name", async () => {
 	const { io, created } = bench();
 
