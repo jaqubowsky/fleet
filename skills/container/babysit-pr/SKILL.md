@@ -52,6 +52,8 @@ Only unresolved threads (`isResolved == false`) are read: a bot resolves the thr
 
 5. **Fix in one batch.** The job triggers on push, so a second push costs another CI run and another bot pass. Conflicts first, then the findings you accepted, then the failures you can diagnose without a fresh run. A failure in code outside your diff is a stale base, which has its own section below.
 
+Every push spends one CodeRabbit review, and the account refills about two an hour. A round whose accepted findings are all nitpicks, such as a name, a comment, wording or test layout, pushes nothing: each gets a written answer in the round's record, and its fix rides along with the next round that pushes for a real defect, a red check or a conflict.
+
 6. **Record the round** in the closing message, one line per finding, each carrying its thread id and a verdict a person can paste as it stands:
 
 ```text
