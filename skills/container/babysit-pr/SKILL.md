@@ -17,10 +17,18 @@ A **round** is one push: wait for the pull request to change, fix everything fix
 ci-wait <owner>/<repo> <number>
 ```
 
-Exit 0 prints the settled runs and commit status of the head, once CodeRabbit, where it comments on the pull request, has reviewed that head. A line saying CodeRabbit is paused, skipped, rate-limited or failed means no review of this head arrives in the round: name it in the round's record. So does a line saying no check ran or no run registered on the head: CI did not check it, and the round's record never calls it green. Exit 1, still pending after its last read, exit 2, a failed read, and exit 3, a head that conflicts with its base so no run starts, are findings to report, never a reason for a loop of your own.
+Exit 0 prints the settled runs and commit status of the head, once CodeRabbit, where it comments on the pull request, has reviewed that head. A line saying CodeRabbit is paused, skipped or failed means no review of this head arrives in the round: name it in the round's record. So does a line saying no check ran or no run registered on the head: CI did not check it, and the round's record never calls it green. Exit 1, still pending after its last read, exit 2, a failed read, and exit 3, a head that conflicts with its base so no run starts, are findings to report, never a reason for a loop of your own.
 
 {{ci.wait}}
 The wait ends by recording the settled state: the runs and the commit status it read, or the finding that ended it.
+
+A line saying CodeRabbit is rate-limited means its included review refills on a clock. CodeRabbit's newest comment carrying `rate limited by coderabbit` names the wait: `Or wait N minutes for your next included review.` Where your seat's permission lines let it comment on the pull request:
+
+- run `sleep <N+1 minutes in seconds>` the way you run `ci-wait`
+- post one comment: `@coderabbitai full review` when CodeRabbit has reviewed no head of this pull request yet, `@coderabbitai review` otherwise
+- run `ci-wait` again
+
+That comment is the only request. The `Run on-demand review` checkbox in the limit comment bills the organization, so it stays the user's. A third rate limit on the same head, or a seat that may not comment, goes into the round's record with the wait CodeRabbit named.
 
 3. **Read what is fresh**, meaning newer than your last push. Anything older you answered in an earlier round. Read CI as {{refs.ci}} says, naming the repository in every call. A bot that posts a commit status shows in the status of the head beside the Actions runs. CodeRabbit posts none: its findings arrive as review threads, comments and review bodies. A review body's "Outside diff range comments" and "Nitpick comments" sections hold findings that have no thread, so neither the threads query nor the merge gate ever shows them.
 
