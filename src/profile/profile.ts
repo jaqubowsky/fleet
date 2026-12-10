@@ -1,6 +1,7 @@
 import { FLEET } from "../fleet/home.ts";
 import { CLI } from "../harness.ts";
 type Level = "none" | "human" | "auto";
+type Fetch = "human" | "auto";
 type LinearLevel = "none" | "read" | "write";
 export type Host = {
 	sign: Level;
@@ -8,6 +9,7 @@ export type Host = {
 	pr: Level;
 	merge: Level;
 	down: Level;
+	fetch?: Fetch;
 	linear: LinearLevel;
 	linearServer?: string;
 };
@@ -33,6 +35,7 @@ export const USER_CONFIG = FLEET.config;
 const USER_PROFILES = `~/${USER_CONFIG}/repos.json`;
 
 const LEVELS = ["none", "human", "auto"];
+const FETCH = ["human", "auto"];
 const LINEAR = ["none", "read", "write"];
 
 export const KEYCHAIN_NAME = /^[a-z0-9][a-z0-9-]*$/;
@@ -94,11 +97,14 @@ function seat(
 	levels: string[],
 	texts: string[],
 	where: string,
+	fetches = false,
 ): Entry {
 	const entry = object(value, where);
 	oneOf(entry, "linear", LINEAR, where);
 	const named = [...texts, ...(entry.linear === "none" ? [] : ["linearServer"])];
-	exactly(entry, [...levels, "linear", ...named], where);
+	const fetch = fetches && entry.fetch !== undefined ? ["fetch"] : [];
+	exactly(entry, [...levels, ...fetch, "linear", ...named], where);
+	if (fetch.length) oneOf(entry, "fetch", FETCH, where);
 	for (const key of levels) oneOf(entry, key, LEVELS, where);
 	text(entry, named, where);
 	return entry;
@@ -129,6 +135,7 @@ function entries(source: string, file: string): Profiles {
 			["sign", "push", "pr", "merge", "down"],
 			[],
 			`${where}.host`,
+			true,
 		) as Host;
 		const container = seat(
 			entry.container,
@@ -267,6 +274,10 @@ function says(): Record<string, Record<string, Record<string, string>>> {
 				auto:
 					"merge an accepted pull request with `gh pr merge`; the guard allows it",
 			},
+			fetch: {
+				human: "the guard asks the person before each `git fetch` or `git pull`",
+				auto: "`git fetch` and `git pull` run without asking",
+			},
 			down: {
 				none: `the agent leaves the container for the person to close with \`${CLI} down <sandbox>\``,
 				human: `ask the person before each \`${CLI} down <sandbox>\`, which runs as a command of its own, with nothing piped or chained to it; their confirmation names this sandbox`,
@@ -307,6 +318,7 @@ export function describe(repo: string, profile: Profile): string {
 		line("pr", host.pr, say.host.pr[host.pr]),
 		line("merge", host.merge, say.host.merge[host.merge]),
 		line("down", host.down, say.host.down[host.down]),
+		line("fetch", host.fetch ?? "human", say.host.fetch[host.fetch ?? "human"]),
 		line("linear", host.linear, linear(host, "host")),
 		`- land: ${say.host.land[container.push === "auto" ? "auto" : host.push === "none" ? "person" : "host"]}`,
 		"",

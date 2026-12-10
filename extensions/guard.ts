@@ -76,15 +76,12 @@ export default function guard(
 					);
 			}
 
-			const verdict = decide(
-				payload.tool_name,
-				payload.tool_input,
-				hostAt(ctx.cwd, root, home),
-			);
+			const host = hostAt(ctx.cwd, root, home);
+			const verdict = decide(payload.tool_name, payload.tool_input, host);
 			if (verdict.decision !== "allow") return { block: true, reason: verdict.reason };
 
 			const command = "command" in payload.tool_input ? String(payload.tool_input.command) : "";
-			const fetching = payload.tool_name === "Bash" ? fetchQuestion(command) : undefined;
+			const fetching = payload.tool_name === "Bash" ? fetchQuestion(command, host.levels) : undefined;
 			const question = fetching ?? trackerEditQuestion(payload.tool_name, payload.tool_input);
 			if (!question) return;
 			if (!ctx.hasUI || !ctx.ui) return { block: true, reason: question };

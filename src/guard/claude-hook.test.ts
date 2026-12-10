@@ -288,6 +288,19 @@ test("the claude hook asks before a fetch or pull, and a deny beside one still w
 	assert.match(decide("git log origin/main"), /"permissionDecision":"allow"/);
 });
 
+test("the claude hook runs a fetch or pull without asking where the profile grants fetch at auto", () => {
+	const root = privateRoot();
+	const own = checkout(`git@github.com:${PRIVATE_REPO}.git`);
+	const work = checkout("git@github.com:acme/webapp.git");
+	const decide = (command: string, cwd: string) =>
+		answer({ tool_name: "Bash", tool_input: { command }, cwd }, root);
+
+	assert.match(decide("git fetch origin main", own), /"permissionDecision":"allow"/);
+	assert.equal(decide("git pull --ff-only", own), "");
+	assert.match(decide("git fetch origin main", work), /"permissionDecision":"ask"/);
+	assert.match(decide("git fetch origin && git push --force origin main", own), /"permissionDecision":"deny"/);
+});
+
 test("the claude hook asks before a Linear call replaces the whole text of an existing comment or description", () => {
 	const root = privateRoot();
 	const call = (tool: string, input: Record<string, unknown>) =>

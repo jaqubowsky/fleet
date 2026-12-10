@@ -4,7 +4,7 @@ import { commitFormatRefusal, hooksRefusal } from "./git.ts";
 
 export type HostLevels = Pick<
 	Profile["host"],
-	"push" | "pr" | "merge" | "down"
+	"push" | "pr" | "merge" | "down" | "fetch"
 >;
 
 export type Host = {

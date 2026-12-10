@@ -86,6 +86,9 @@ test("a profile file that breaks the contract is refused with the field it break
 		e.host.sign = "human";
 	}, /host\.sign human cannot go with container\.push auto/);
 	refused((e) => {
+		(e.host as Record<string, unknown>).fetch = "none";
+	}, /private-app\.host\.fetch is "none"; it takes human, auto/);
+	refused((e) => {
 		delete (e as Record<string, unknown>).resources;
 	}, /resources is missing/);
 	refused((e) => {
@@ -241,6 +244,10 @@ test("the description gives each seat one line per action, with its level and wh
 	);
 	assert.match(
 		host,
+		/^- fetch `auto`: `git fetch` and `git pull` run without asking$/m,
+	);
+	assert.match(
+		host,
 		/^- linear `write`: read and write Linear through `linear-private`/m,
 	);
 	assert.deepEqual(text.match(/^- \w+/gm), [
@@ -254,9 +261,16 @@ test("the description gives each seat one line per action, with its level and wh
 		"- pr",
 		"- merge",
 		"- down",
+		"- fetch",
 		"- linear",
 		"- land",
 	]);
+});
+
+test("a host profile without fetch asks before each fetch or pull", () => {
+	const text = describe("acme/webapp", profileFor(parseProfiles(SAMPLE_PROFILES), "acme/webapp"));
+
+	assert.match(text, /^- fetch `human`: the guard asks the person before each `git fetch` or `git pull`$/m);
 });
 
 test("the description carries each sentence a seat would otherwise choose by level", () => {

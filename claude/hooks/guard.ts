@@ -65,16 +65,13 @@ export function answer(
 				permissionDecisionReason: homeWrite === "deny" ? OWN_CONFIG : OWN_CONFIG_UNREAD,
 			},
 		});
-	const verdict = decide(
-		tool,
-		input.tool_input ?? {},
-		hostAt(cwd, root, home),
-	);
+	const host = hostAt(cwd, root, home);
+	const verdict = decide(tool, input.tool_input ?? {}, host);
 	const question =
 		verdict.decision !== "allow"
 			? undefined
 			: tool === "Bash"
-				? fetchQuestion(String(input.tool_input?.command ?? ""))
+				? fetchQuestion(String(input.tool_input?.command ?? ""), host.levels)
 				: trackerEditQuestion(tool, input.tool_input ?? {});
 	if (question)
 		return JSON.stringify({

@@ -315,6 +315,30 @@ test("pi asks before a fetch or pull, blocks it without a dialog, and a deny bes
 	assert.equal(forced, true);
 });
 
+test("pi runs a fetch or pull without a dialog where the profile grants fetch at auto", async () => {
+	const root = privateRoot();
+	const own = checkout(`git@github.com:${PRIVATE_REPO}.git`);
+	const work = checkout("git@github.com:acme/webapp.git");
+	let captured:
+		| ((event: { toolName: string; input: { command: string } }, ctx: { cwd: string; hasUI?: boolean }) => unknown)
+		| undefined;
+	guard(
+		KINDS.pi,
+		root,
+		EMPTY_HOME,
+	)({
+		on: (_event, fn) => {
+			captured = fn as typeof captured;
+		},
+	});
+	assert.ok(captured);
+	const blocked = async (command: string, cwd: string) =>
+		((await captured!({ toolName: "bash", input: { command } }, { cwd })) as { block?: boolean } | undefined)?.block === true;
+
+	assert.equal(await blocked("git fetch origin main", own), false);
+	assert.equal(await blocked("git fetch origin main", work), true);
+});
+
 test("pi asks before a Linear call replaces the whole text of an existing comment, and blocks it without a dialog", async () => {
 	const root = privateRoot();
 	let captured:
