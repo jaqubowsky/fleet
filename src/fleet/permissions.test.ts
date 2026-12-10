@@ -448,3 +448,17 @@ test("profile --apply registers the host Linear server for the checkout alone: c
 		);
 	}
 });
+
+test("profile --apply --brief says when the containers' Linear server needs a login, and stays silent when it is ready", () => {
+	const at = (status: string) =>
+		permissions(
+			{ root: "/root", repo: "/r", apply: true, brief: true },
+			checkout("git@github.com:acme/webapp.git", SAMPLE_PROFILES, {
+				"git config --local --get commit.gpgsign": "false",
+				"sbx mcp ls --json": [{ name: "linear-acme-readonly", status }],
+			}),
+		);
+
+	assert.match(at("needs-auth"), /^Linear server linear-acme-readonly needs a login, .*`sbx mcp auth linear-acme-readonly` in a terminal, opens the URL it prints/);
+	assert.equal(at("ready"), "");
+});

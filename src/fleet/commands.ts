@@ -13,6 +13,7 @@ import {
 	repositoryManifest,
 } from "./repositories.ts";
 import { INSTALL_LOG } from "./deps.ts";
+import { checkoutLinearServer, linearLogins } from "./linear-login.ts";
 import { isAncestor, landedRef, onRemote } from "./land.ts";
 import { EVENTS_LOG, logEvent, runtimeOf } from "./events.ts";
 import { agentCache, FLEET, FLEET_HOME } from "./home.ts";
@@ -47,9 +48,10 @@ export function activityNow(task: string, io: Io): string {
 	);
 }
 
-export function ls(io: Io): string {
+export function ls(io: Io, root?: string): string {
 	const live = fleetTerminals(io);
-	const rows: Row[] = sandboxes(io).map((s) => {
+	const listed = sandboxes(io);
+	const rows: Row[] = listed.map((s) => {
 		const stopped = s.status === "stopped";
 		const agent = stopped ? "stopped" : statusOf(terminalOf(s.name, live));
 		const manifest = groupManifest(s.name, io);
@@ -108,7 +110,10 @@ export function ls(io: Io): string {
 					.join("\n  ") || undefined,
 		};
 	});
-	return formatRows(rows);
+	const logins = root
+		? linearLogins(listed.map((s) => s.workspaces[0] && checkoutLinearServer(root, s.workspaces[0], io)), io)
+		: [];
+	return [formatRows(rows), ...logins].join("\n");
 }
 
 function lastLine(error: unknown): string {
@@ -182,6 +187,8 @@ export async function start(sandbox: Sandbox, root: string, io: Io): Promise<voi
 	await resumeAgent(sandbox, taskDir(sandbox.workspaces[0], sandbox.name, io), io);
 	logEvent(io, "start", sandbox.name);
 	io.log(`${sandbox.name}: started in a new tab, resuming its last session; no prompt sent`);
+	const repo = sandbox.workspaces[0];
+	for (const line of linearLogins([repo && checkoutLinearServer(root, repo, io)], io)) io.log(`${sandbox.name}: ${line}`);
 }
 
 export function steer(

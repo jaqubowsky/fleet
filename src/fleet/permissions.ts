@@ -9,6 +9,7 @@ import {
 	type Profile,
 } from "../profile/profile.ts";
 import type { Io } from "./io.ts";
+import { containerLinearServer, linearLogins } from "./linear-login.ts";
 
 export function repoProfile(root: string, name: string, io: Io): Profile {
 	return profileFor(loadProfiles(io.read, root, io.home), name);
@@ -58,7 +59,12 @@ export function permissions(input: PermissionsInput, io: Io): string {
 			return "";
 		}
 		if (!name) return "";
-		return [...apply(input.repo, name, repoProfile(input.root, name, io), io), ...staleCheckout(input.repo, io)].join("\n");
+		const profile = repoProfile(input.root, name, io);
+		return [
+			...apply(input.repo, name, profile, io),
+			...staleCheckout(input.repo, io),
+			...linearLogins([containerLinearServer(profile)], io),
+		].join("\n");
 	}
 	const checkout = io.stat(input.repo)?.dir ? input.repo : undefined;
 	if (!checkout && !/^[^/\s]+\/[^/\s]+$/.test(input.repo))

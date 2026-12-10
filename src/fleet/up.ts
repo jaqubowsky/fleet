@@ -1,3 +1,4 @@
+import { containerLinearServer, linearLogins } from "./linear-login.ts";
 import { basename, dirname } from "node:path";
 import { codexArgs } from "./codex.ts";
 import { INSTALL_LOG, installScript, setupCommand } from "./deps.ts";
@@ -546,6 +547,7 @@ export async function up(
 	io.log(
 		`${sandbox}: the container's agent waiting in its tab (terminal ${terminal}); no prompt sent`,
 	);
+	for (const line of linearLogins([containerLinearServer(profile)], io)) io.log(`${sandbox}: ${line}`);
 	return { sandbox, terminal };
 }
 
@@ -608,20 +610,7 @@ function create(
 			`${sandbox}: no GitHub token bound (${(error as Error).message.split("\n")[0]}); git fetch inside will fail until \`${name ? `sbx ${bind.join(" ")} --command '${keychainRead(name)}'` : `printenv ${variable} | sbx ${bind.join(" ")}`}\``,
 		);
 	}
-	const linear =
-		profile.container.linear === "none"
-			? undefined
-			: profile.container.linearServer;
-	if (linear) {
-		let servers: { name: string; status: string }[] = [];
-		try {
-			servers = JSON.parse(io.sbx(["mcp", "ls", "--json"], { quiet: true }));
-		} catch {}
-		if (servers.some((row) => row.name === linear && row.status === "needs-auth"))
-			io.log(
-				`${sandbox}: Linear server ${linear} needs a login, so the container reads no Linear until the person runs \`sbx mcp auth ${linear}\``,
-			);
-	}
+	const linear = containerLinearServer(profile);
 	const codex = h.codex
 		? codexArgs(io.read(`${io.home}/${h.home}/${h.codex.auth}`))
 		: undefined;

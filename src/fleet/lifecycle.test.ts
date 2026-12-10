@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { KINDS, SEATS } from "../harness.ts";
 import { ls, peek, start, stop } from "./commands.ts";
 import { fakeIo, liveTerminals } from "./fake-io.ts";
+import { SAMPLE_PROFILES } from "../profile/fixture.ts";
 import type { Sandbox } from "./status.ts";
 
 for (const kind of Object.values(KINDS)) {
@@ -124,3 +125,23 @@ for (const kind of Object.values(KINDS)) {
 		assert.equal(io.calls.filter((c) => c[0] === "sbx" && c[1] === "exec").length, 0);
 	});
 }
+
+test("start ends on a line saying the container's Linear server needs a login, and says nothing when it is ready", async () => {
+	const sandbox: Sandbox = { name: "claude-webapp-a", kind: KINDS.claude, status: "stopped", workspaces: ["/w/webapp"] };
+	const fixture = {
+		"herdr-app ls": { spaces: [{ id: "sp1", name: "webapp", machine: null }] },
+		"herdr-app do tab.new": { tab: "tb1", terminal: "t9" },
+		"hc get t9": { state: "live", status: { state: "idle" } },
+		"sbx exec": "-icanon -icrnl",
+		"git remote get-url origin": "git@github.com:acme/webapp.git",
+		"read /harness/host/repos.json": SAMPLE_PROFILES,
+	};
+	const expired = fakeIo({ ...fixture, "sbx mcp ls --json": [{ name: "linear-acme-readonly", status: "needs-auth" }] }, SEATS.claude);
+	const ready = fakeIo({ ...fixture, "sbx mcp ls --json": [{ name: "linear-acme-readonly", status: "ready" }] }, SEATS.claude);
+
+	await start(sandbox, "/harness", expired);
+	await start(sandbox, "/harness", ready);
+
+	assert.match(expired.lines.at(-1) ?? "", /^claude-webapp-a: Linear server linear-acme-readonly needs a login, .*`sbx mcp auth linear-acme-readonly`/);
+	assert.ok(!ready.lines.some((line) => /needs a login/.test(line)), ready.lines.join("\n"));
+});

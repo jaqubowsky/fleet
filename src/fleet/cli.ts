@@ -248,7 +248,7 @@ const commands: Record<string, (args: string[]) => Promise<void> | void> = {
 	},
 	ls(args) {
 		flags(args, []);
-		io.log(ls(io));
+		io.log(ls(io, root));
 	},
 	patch(args) {
 		const { rest } = flags(args, []);

@@ -13,6 +13,7 @@ import {
 	sessionUsage,
 	steer,
 } from "./commands.ts";
+import { SAMPLE_PROFILES } from "../profile/fixture.ts";
 import { fakeIo, liveTerminals } from "./fake-io.ts";
 import { checkoutProbe, commitsProbe, type Sandbox } from "./status.ts";
 import { KINDS, type Kind, SEATS } from "../harness.ts";
@@ -803,6 +804,22 @@ test("ls joins sbx, hc and git state", () => {
 		ls(io),
 		"pi-webapp-web-1  running  working  web-1  1 uncommitted\n  commits not counted: this clone has no origin/HEAD\npi-cv-x          stopped  stopped  ?",
 	);
+});
+
+test("ls ends on a line for each listed container's Linear server that needs a login, and on nothing when it is ready", () => {
+	const fixture = {
+		"sbx ls --json": [{ name: "pi-webapp-web-1", agent: "pi", status: "stopped", workspaces: ["/r"] }],
+		"git remote get-url origin": "git@github.com:acme/webapp.git",
+		"read /root/host/repos.json": SAMPLE_PROFILES,
+	};
+	const expired = fakeIo({ ...fixture, "sbx mcp ls --json": [{ name: "linear-acme-readonly", status: "needs-auth" }, { name: "linear-other-readonly", status: "needs-auth" }] });
+	const ready = fakeIo({ ...fixture, "sbx mcp ls --json": [{ name: "linear-acme-readonly", status: "needs-refresh" }] });
+
+	const lines = ls(expired, "/root").split("\n");
+
+	assert.equal(lines.length, 2);
+	assert.match(lines[1], /^Linear server linear-acme-readonly needs a login, .*`sbx mcp auth linear-acme-readonly`/);
+	assert.doesNotMatch(ls(ready, "/root"), /needs a login/);
 });
 
 test("ls on an sbx older than 0.48 names the version fleet needs", () => {
