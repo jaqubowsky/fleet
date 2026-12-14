@@ -132,7 +132,7 @@ The host agent runs these for you. Each one is listed with what it changes, so n
 | `fleet artifacts` | list task folders | nothing |
 | `fleet exec <sandbox> -- <command>` | runs a command inside a sandbox | whatever that command changes there |
 | `fleet copy <src> <dst>` | copies a file in or out of a sandbox | the destination file |
-| `fleet land <sandbox> [--push]` | brings the finished branch home | moves your local branch; signs commits per profile, which changes their SHAs; `--push` pushes to GitHub |
+| `fleet land <sandbox> [--push] [--force]` | brings the finished branch home | moves your local branch; signs commits per profile, which changes their SHAs; `--push` pushes to GitHub; `--force` takes a branch the sandbox rebased and pushes it with a lease on what GitHub held |
 | `fleet down <sandbox> [--force]` | closes the sandbox, keeping its task folder | removes the sandbox; refuses unlanded work, which `--force` throws away |
 | `fleet profile [<repo>] [--apply]` | shows who may push, open and merge pull requests, per repository | with `--apply`: the checkout's git config (signing, HTTPS origin, credential helper) and its Linear MCP registration. Every host session start runs this on its own checkout |
 | `fleet tokens [set <name>]` | lists the GitHub tokens the profiles name and marks the ones missing from the macOS keychain; `set` asks for one and stores it | with `set`: one keychain item under `fleet-gh`. Run it yourself; the guard refuses it to agents |
@@ -162,7 +162,7 @@ Use `fleet stop` to release a sandbox's resources without deleting its work. `fl
 
 Sandboxes never hold your SSH or signing key, and their GitHub token reaches them only through the sandbox proxy. The host agent on your Mac gets a repository's token from the keychain only for the `gh` command that needs it. A repository's ignored `.env` files are copied into its sandbox. Three things never happen without you:
 
-- a force, delete or mirror push, from any seat;
+- a `git push` that forces, deletes or mirrors, from any seat; the host's one forced push is `fleet land --push --force`, whose lease on what GitHub held stops it when someone else pushed in between;
 - a pull request opened or merged where the repository's profile doesn't give the host `auto`, since the guard refuses it;
 - a push or a signature with your key, since the key waits for your Touch ID on the Mac.
 
