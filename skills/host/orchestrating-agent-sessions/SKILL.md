@@ -27,6 +27,7 @@ A test of finished work, such as a staging check or an e2e run, is blind: its `t
 A steer is an order in your voice: what to do, the facts it rests on stated as facts, and where to stop. An answer, a pick, a scope change or a new rule reaches the container worded like a first order: the order and the facts it settles. An answer of the user's goes quoted in their own words with its date; a decision you made or worded yourself says it is yours. A long steer reaches the container as pasted content, which it may read as data rather than an order.
 
 - A steer names the outcome, never a skill: "check in the running app that ...". How the work runs is the container's rules' to decide
+- A steer carries what the container acts on in its next run, sent when that run is due. A container sees no other container and merges nothing, so the merge order, the other branches and the plan across them stay with you: the rebase, the renumbered migration or the conflict reaches it as an order on its turn, worded as its own work ("rebase onto origin/main, move your migrations past main's newest, push")
 - Context pointers carry the supporting material: name the spec, ticket, research notes and commit SHAs the container needs, with what each holds, after checking that the files are readable from the container and the commits exist in its clone
 - What a container can deliver, in the words a steer uses: [references/outcomes.md](references/outcomes.md)
 
