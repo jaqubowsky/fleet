@@ -225,7 +225,7 @@ exec git-upload-pack "$path"
 			git(repos[index].repo, "show-ref", "--verify", "refs/heads/task"),
 		);
 	const input = (
-		flags: { sign?: boolean; push?: boolean; branch?: string; base?: string } = {},
+		flags: { sign?: boolean; push?: boolean; force?: boolean; branch?: string; base?: string } = {},
 	) => ({
 		sandbox: "pi-a",
 		repo: repos[0].repo,
@@ -638,6 +638,74 @@ test("--branch moves the anchor once the anchored branch is merged into the base
 	const manifest = JSON.parse(f.io.files[`${f.root}/.fleet/config/fleet/pi-a.json`]);
 	assert.equal(manifest.repositories[0].branch, "other");
 	assert.ok(f.io.lines.some((line) => /task is merged into origin\/main; the anchor moves to other/.test(line)));
+});
+
+test("--branch on the first land names the branch every later land takes", (t) => {
+	const f = fixture(t, ["one"], { owner: "acme" });
+	f.git(f.guests[0], "branch", "--quiet", "-m", "task", "renamed");
+
+	land(f.input({ branch: "renamed" }), f.io);
+	const next = f.commit(f.guests[0], "more work");
+	land(f.input(), f.io);
+
+	assert.equal(f.git(f.repos[0].repo, "rev-parse", "refs/heads/renamed"), next);
+	const manifest = JSON.parse(f.io.files[`${f.root}/.fleet/config/fleet/pi-a.json`]);
+	assert.equal(manifest.repositories[0].branch, "renamed");
+});
+
+test("--branch lands again the branch the anchor was last landed under", (t) => {
+	const f = fixture(t, ["one"], { owner: "acme" });
+	f.git(f.guests[0], "branch", "--quiet", "-m", "task", "renamed");
+	land(f.input({ branch: "renamed" }), f.io);
+	const file = `${f.root}/.fleet/config/fleet/pi-a.json`;
+	const manifest = JSON.parse(f.io.files[file]);
+	manifest.repositories[0].branch = "task";
+	f.io.files[file] = JSON.stringify(manifest);
+	const next = f.commit(f.guests[0], "more work");
+
+	land(f.input({ branch: "renamed" }), f.io);
+
+	assert.equal(f.git(f.repos[0].repo, "rev-parse", "refs/heads/renamed"), next);
+	assert.equal(f.landed(0), next);
+});
+
+test("a rebased branch is refused without --force and pushed with a lease with it", (t) => {
+	const f = fixture(t, ["one"], { owner: "acme" });
+	land(f.input({ push: true }), f.io);
+	const origin = join(f.root, "origin-one.git");
+	const pushed = f.git(origin, "rev-parse", "task");
+	f.git(f.guests[0], "commit", "--quiet", "--amend", "-m", "work in one, rebased");
+	const rebased = f.git(f.guests[0], "rev-parse", "HEAD");
+
+	assert.throws(() => land(f.input({ push: true }), f.io), /--force/);
+	assert.equal(f.git(origin, "rev-parse", "task"), pushed);
+
+	land(f.input({ push: true, force: true }), f.io);
+
+	assert.equal(f.git(origin, "rev-parse", "task"), rebased);
+	assert.ok(
+		f.io.calls.some(
+			(call) => call[2] === "push" && call.includes(`--force-with-lease=refs/heads/task:${pushed}`),
+		),
+	);
+});
+
+test("--force pushes nothing when origin moved since it was read", (t) => {
+	const f = fixture(t, ["one"], { owner: "acme" });
+	land(f.input({ push: true }), f.io);
+	const origin = join(f.root, "origin-one.git");
+	const pushed = f.git(origin, "rev-parse", "task");
+	f.git(f.guests[0], "commit", "--quiet", "--amend", "-m", "work in one, rebased");
+	const someone = join(f.root, "someone");
+	f.git(f.root, "clone", "--quiet", "--branch", "task", origin, someone);
+	const theirs = f.commit(someone, "someone else's commit");
+	f.git(someone, "push", "--quiet", "origin", "task");
+	const lease = f.io.git;
+	f.io.git = (args, cwd, opts) =>
+		args[0] === "ls-remote" ? lease(args, cwd, opts).replace(/^\w+/, pushed) : lease(args, cwd, opts);
+
+	assert.throws(() => land(f.input({ push: true, force: true }), f.io), /stayed local/);
+	assert.equal(f.git(origin, "rev-parse", "task"), theirs);
 });
 
 test("--branch and --base are refused while several repositories hold work", () => {

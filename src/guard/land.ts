@@ -14,11 +14,12 @@ type LandPermission = {
 		| "import, signing per profile"
 		| "import and sign"
 		| "import and push, signing per profile"
-		| "import, sign and push";
+		| "import, sign and push"
+		| "import and force push with a lease, signing per profile";
 };
 
 const BARE =
-	/^fleet land(?: (?:--sign|--push|--repo [A-Za-z0-9_./-]+|--branch [A-Za-z0-9_./-]+|--base [A-Za-z0-9_./-]+))* ([A-Za-z0-9][\w.-]*)(?: (?:--sign|--push|--repo [A-Za-z0-9_./-]+|--branch [A-Za-z0-9_./-]+|--base [A-Za-z0-9_./-]+))*$/;
+	/^fleet land(?: (?:--sign|--push|--force|--repo [A-Za-z0-9_./-]+|--branch [A-Za-z0-9_./-]+|--base [A-Za-z0-9_./-]+))* ([A-Za-z0-9][\w.-]*)(?: (?:--sign|--push|--force|--repo [A-Za-z0-9_./-]+|--branch [A-Za-z0-9_./-]+|--base [A-Za-z0-9_./-]+))*$/;
 
 export function landPermission(
 	command: string,
@@ -42,8 +43,10 @@ export function landPermission(
 	const sandbox = match[1];
 	const signs = command.includes(" --sign");
 	const pushes = command.includes(" --push");
-	const action =
-		signs && pushes
+	const forces = pushes && command.includes(" --force");
+	const action: LandPermission["action"] = forces
+		? "import and force push with a lease, signing per profile"
+		: signs && pushes
 			? "import, sign and push"
 			: pushes
 				? "import and push, signing per profile"

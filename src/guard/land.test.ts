@@ -75,6 +75,16 @@ test("land asks when the standing word cannot be read", () => {
 	assert.equal(verdict?.decision, "ask");
 });
 
+test("a forced land is a land, named as a force push", (t) => {
+	const { standing } = workspaces(t);
+
+	const verdict = landPermission("fleet land --push --force claude-autonomous", standing);
+
+	assert.equal(verdict?.decision, "allow");
+	assert.match(verdict?.action ?? "", /force push/);
+	assert.match(landPermission("fleet land claude-plain --push --force", standing)?.reason ?? "", /force push/);
+});
+
 test("land with the standing word must still be bare", (t) => {
 	const { standing } = workspaces(t);
 

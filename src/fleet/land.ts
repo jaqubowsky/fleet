@@ -17,6 +17,7 @@ type LandInput = {
 	root: string;
 	sign?: boolean;
 	push?: boolean;
+	force?: boolean;
 	branch?: string;
 	base?: string;
 };
@@ -178,7 +179,7 @@ export function land(input: LandInput, io: Io): void {
 				io.log(
 					`${landing.entry.name}: unsigned commits stay unsigned; rerun with --sign to sign them (one Touch ID tap per commit)`,
 				);
-		if (input.push) for (const landing of working) push(landing, io);
+		if (input.push) for (const landing of working) push(landing, input.force === true, io);
 	} finally {
 		for (const landing of landings) io.log(progress(landing, io));
 	}
@@ -187,14 +188,15 @@ export function land(input: LandInput, io: Io): void {
 function moveAnchor(landing: Landing, io: Io): boolean {
 	const { entry, refs, branch } = landing;
 	const anchored = ref(entry.repo, `${refs}/landed`, io);
-	if (!anchored) return false;
-	const base = `origin/${entry.base}`;
-	io.git(["fetch", "--quiet", "origin", entry.base], entry.repo);
-	if (!onBase(entry.repo, anchored, base, io))
-		throw new Error(
-			`${entry.name}: ${refs}/landed anchors ${entry.branch}, which ${base} does not hold yet; land ${entry.branch} without --branch, or land ${branch} once ${entry.branch} is merged`,
-		);
-	io.log(`${entry.name}: ${entry.branch} is merged into ${base}; the anchor moves to ${branch}`);
+	if (anchored && !isAncestor(entry.repo, anchored, `refs/heads/${branch}`, io)) {
+		const base = `origin/${entry.base}`;
+		io.git(["fetch", "--quiet", "origin", entry.base], entry.repo);
+		if (!onBase(entry.repo, anchored, base, io))
+			throw new Error(
+				`${entry.name}: ${refs}/landed anchors ${entry.branch}, which ${base} does not hold yet; land ${entry.branch} without --branch, or land ${branch} once ${entry.branch} is merged`,
+			);
+		io.log(`${entry.name}: ${entry.branch} is merged into ${base}; the anchor moves to ${branch}`);
+	}
 	entry.branch = branch;
 	return true;
 }
@@ -309,11 +311,17 @@ function preflight(landing: Landing, input: LandInput, io: Io): Move {
 		recorded ||
 		(forward ? "" : mirrored(entry.repo, input.sandbox, branch, host, io));
 	const anchored = forward || Boolean(landed && isAncestor(entry.repo, landed, incoming, io));
-	if (!anchored && !onBase(entry.repo, host, `origin/${entry.base}`, io))
+	const merged = anchored || onBase(entry.repo, host, `origin/${entry.base}`, io);
+	if (!merged && !input.force)
 		throw new Error(
-			`${entry.name}: ${branch} in the container descends neither from ${branch} here nor from what was last landed, so importing it would drop what this repo already holds, signatures included; resync the container with git fetch origin && git reset --hard origin/${branch}, or delete ${branch} here when the container's history is the one you want`,
+			`${entry.name}: ${branch} in the container descends neither from ${branch} here nor from what was last landed, so importing it would drop what this repo already holds, signatures included; when the container rebased it, land with --force, which replaces ${branch} here and pushes it with a lease; otherwise resync the container with git fetch origin && git reset --hard origin/${branch}`,
 		);
-	if (!anchored) io.log(`${entry.name}: ${branch} here holds only commits origin/${entry.base} already has, so the container's ${branch} replaces it`);
+	if (!anchored)
+		io.log(
+			merged
+				? `${entry.name}: ${branch} here holds only commits origin/${entry.base} already has, so the container's ${branch} replaces it`
+				: `${entry.name}: --force: the container's rebased ${branch} replaces ${branch} here`,
+		);
 	return { incoming, host, landed, recorded, forward: forward || !anchored };
 }
 
@@ -449,7 +457,7 @@ function sign(landing: Landing, io: Io): void {
 	io.log(`${entry.name}: ${mapped.size} commit(s) signed on ${branch}`);
 }
 
-function push(landing: Landing, io: Io): void {
+function push(landing: Landing, force: boolean, io: Io): void {
 	const { entry, branch } = landing;
 	const tip = io.git(["rev-parse", `refs/heads/${branch}`], entry.repo);
 	const remote = io
@@ -462,6 +470,7 @@ function push(landing: Landing, io: Io): void {
 				"push",
 				"--quiet",
 				"-u",
+				...(force && remote ? [`--force-with-lease=refs/heads/${branch}:${remote}`] : []),
 				"origin",
 				`refs/heads/${branch}:refs/heads/${branch}`,
 			],
@@ -469,7 +478,7 @@ function push(landing: Landing, io: Io): void {
 		);
 	} catch (error) {
 		throw new Error(
-			`${entry.name}: ${branch} stayed local: ${(error as Error).message}\nthe branch is no longer a fast-forward of origin; forcing it is your own command`,
+			`${entry.name}: ${branch} stayed local: ${(error as Error).message}\n${force ? "origin moved since it was read; fetch, look at what it holds, and land again" : "the branch is no longer a fast-forward of origin; land with --force to push it with a lease"}`,
 		);
 	}
 	io.log(`${entry.name}: ${branch} -> origin`);

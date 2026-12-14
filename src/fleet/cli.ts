@@ -56,7 +56,7 @@ const usage = `usage:
   ${CLI} exec <sandbox> -- <command...>               run it in the container workspace; one quoted argument runs as a shell line
   ${CLI} artifacts [--repo <path>]                    each task's files with size and age, its folders folded to one line
   ${CLI} copy <src> <dst>                             sbx cp; one side is <sandbox>:<path>
-  ${CLI} land <sandbox> [--branch <name>] [--base <name>] [--sign] [--push]   fetch every repo's branch from the sandbox, preflight all, then move each host branch; signs per profile or with --sign, --push pushes after every repo is signed; a rerun resumes, pushes stay fast-forward; skips a repo on its recorded base or detached at a commit its origin holds; --branch lands another branch and --base records the branch the work now builds on, both for the one repo with work
+  ${CLI} land <sandbox> [--branch <name>] [--base <name>] [--sign] [--push] [--force]   fetch every repo's branch from the sandbox, preflight all, then move each host branch; signs per profile or with --sign, --push pushes after every repo is signed; a rerun resumes, pushes stay fast-forward; --force takes a branch the container rebased, replaces the host branch with it and pushes with a lease on what origin held; skips a repo on its recorded base or detached at a commit its origin holds; --branch lands another branch and records it for every later land, --base records the branch the work now builds on, both for the one repo with work
   ${CLI} down <sandbox> [--force]                     write logs/usage.json from the task's sessions and logs/memory.json from the guest's peak and anon memory and its high and oom counts, close the tab, remove the container; a head on its recorded base or on its clone's origin counts as landed; the task directory stays
   ${CLI} build [--pi|--claude] [--tag <variant>] [--root <worktree>]   render the container seat and rebuild that agent's image from it, the seat's own without a flag; --tag builds my-<agent>:<variant> beside v1 with its own stamp, --root renders from that harness checkout
   ${CLI} bench run --image my-claude:<tag> --tasks <id,...> [--reps 1] [--parallel 1] [--timeout 180] [--repo <path>]   for each task of ~/.fleet/bench/tasks (a directory per id: ticket.md, task.json naming its frozen base, and runbook/ when the shared one already holds the answer) and each rep in that order: up from the tag on the task's frozen base under ~/.fleet/bench/runs/<tag>/<task>-<rep>/ with its own runbook copy, the seed's runbook/ when it has one, and push, pr and linear none, write the ticket, steer delivery, wait for the settle or --timeout minutes, then keep diff.patch, usage.json and result.json, which counts the screenshots read and browser runs, beside the task directory and stop the container; prints the down commands, which stay yours
@@ -293,7 +293,7 @@ const commands: Record<string, (args: string[]) => Promise<void> | void> = {
 		io.log(artifacts(repoOf(opts), io));
 	},
 	land(args) {
-		const { opts, rest } = flags(args, ["repo", "branch", "base", "sign", "push"]);
+		const { opts, rest } = flags(args, ["repo", "branch", "base", "sign", "push", "force"]);
 		const sandbox = sandboxOf(rest[0]).name;
 		const manifest = repositoryManifest(sandbox, io);
 		const requested =
@@ -311,6 +311,7 @@ const commands: Record<string, (args: string[]) => Promise<void> | void> = {
 				base: opts.base as string | undefined,
 				sign: opts.sign === true,
 				push: opts.push === true,
+				force: opts.force === true,
 			},
 			io,
 		);
