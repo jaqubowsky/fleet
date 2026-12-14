@@ -128,6 +128,7 @@ The host agent runs these for you. Each one is listed with what it changes, so n
 | `fleet watch` | wakes the host when a sandbox settles, with its closing message | nothing |
 | `fleet ls`, `fleet peek <sandbox>` | list the sandboxes, show what one is doing | nothing |
 | `fleet patch <sandbox>` | print the sandbox's changes as one patch; the Changes panel reads it | nothing |
+| `fleet overlap [--repo <path>]` | lists the files two or more running sandboxes of one repository change, and the new files they add in one directory under the same leading number (a migration, an ADR) | nothing |
 | `fleet artifacts` | list task folders | nothing |
 | `fleet exec <sandbox> -- <command>` | runs a command inside a sandbox | whatever that command changes there |
 | `fleet copy <src> <dst>` | copies a file in or out of a sandbox | the destination file |

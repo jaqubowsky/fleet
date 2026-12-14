@@ -22,6 +22,7 @@ import { init } from "./init.ts";
 import { containerPatch } from "./diff.ts";
 import { realIo, seatOf } from "./io.ts";
 import { land } from "./land.ts";
+import { overlap } from "./overlap.ts";
 import { permissions } from "./permissions.ts";
 import { repositoryManifest } from "./repositories.ts";
 import { loadProfiles } from "../profile/profile.ts";
@@ -47,6 +48,7 @@ const usage = `usage:
   ${CLI} account [set <name>|use <name> [<sandbox>...]|serve]   the Anthropic account each container bills, the default and each sandbox's own; set <name> asks for the account's setup-token with echo off and stores it in the macOS keychain; use <name> makes it the default from every container's next request, or moves the named sandboxes; up gives a sandbox the account of FLEET_CLAUDE_ACCOUNT when set; serve runs the forwarder on 127.0.0.1:18080 that swaps a container's key for the account's token, as launchd starts it; set is yours to run
   ${CLI} ls                                           containers with the agent status hc reports; branch, dirty count and SHA for each repo
   ${CLI} patch <sandbox>                             print the container's changes as one patch, the diff the Changes panel shows
+  ${CLI} overlap [--repo <path>]                     for the running containers of one repository (default here): the files two or more of them change, and the new files or directories two or more of them add in one directory under the same leading number, such as a migration or ADR number; each branch counted from its merge base with its base, uncommitted and untracked work included
   ${CLI} peek <sandbox> [--lines 40]                  each repo's branch, dirty count, SHA, git status, log, diff, install log and the terminal tail
   ${CLI} stop <sandbox>                              close the container's tab and stop it without removing files; release container resources
   ${CLI} start <sandbox>                             open a new Herdr app tab for a stopped container, or a running one whose tab closed, and resume the last saved agent session; send no prompt
@@ -249,6 +251,10 @@ const commands: Record<string, (args: string[]) => Promise<void> | void> = {
 	ls(args) {
 		flags(args, []);
 		io.log(ls(io, root));
+	},
+	overlap(args) {
+		const { opts } = flags(args, ["repo"]);
+		io.log(overlap(repoOf(opts), io));
 	},
 	patch(args) {
 		const { rest } = flags(args, []);
