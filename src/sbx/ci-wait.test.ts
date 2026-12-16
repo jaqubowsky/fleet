@@ -129,10 +129,12 @@ test("coderabbit paused ends the wait without its review", () => {
 	assert.match(run.out, new RegExp(`coderabbit review-paused, so this wait ends without its review of ${sha}`));
 });
 
-test("every run skipped ends the wait once coderabbit is done, saying no check ran", () => {
+test("every run skipped ends the wait on the third read once coderabbit is done, saying no check ran", () => {
 	const run = ciWait({ pending: "0", total: "2", ran: "0", state: "pending", contexts: "0", summary: `${sha} pending` });
 
 	assert.equal(run.status, 0);
+	assert.match(run.out, /read 3\/20/);
+	assert.doesNotMatch(run.out, /read 4\//);
 	assert.match(run.out, new RegExp(`no check ran on ${sha}: every run was skipped`));
 });
 

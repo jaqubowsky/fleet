@@ -57,9 +57,9 @@ main() {
       exit 3
     fi
     ci=""
-    if [[ "$pending" == 0 && "$total" != 0 && "$ran" == 0 ]]; then ci="no check ran on $sha: every run was skipped"; fi
+    if [[ "$pending" == 0 && "$total" != 0 && "$ran" == 0 && "$i" -ge 3 ]]; then ci="no check ran on $sha: every run was skipped"; fi
     if [[ "$total" == 0 && -n "$summary" && "$i" -ge 3 ]]; then ci="no run registered on $sha"; fi
-    if [[ -z "$coderabbit" ]] && { [[ -n "$ci" ]] || [[ "$pending" == 0 && "$total" != 0 && ( "$state" != pending || "$statuses" == 0 ) ]]; }; then
+    if [[ -z "$coderabbit" ]] && { [[ -n "$ci" ]] || [[ "$pending" == 0 && "$total" != 0 && "$ran" != 0 && ( "$state" != pending || "$statuses" == 0 ) ]]; }; then
       [[ -z "$skipped" ]] || echo "$skipped"
       [[ -z "$ci" ]] || echo "$ci"
       gh run list --repo "$repo" --commit "$sha" --json name,status,conclusion,url
