@@ -510,6 +510,32 @@ test("a turn that ends in an error wakes the host with the error the agent last 
 	assert.deepEqual(wakes, ["[fleet] pi-worker: error\n\n429 rate limit reached; not retried."]);
 });
 
+test("a container the watch first sees in an error wakes the host with the error the agent last wrote", (t) => {
+	const { io, said } = fleet(t, [{ name: "claude-retest", address: "t20", state: "error" }]);
+	said["claude-retest"] = "API Error: Connection lost mid-response.";
+	const wakes: string[] = [];
+	const handle = watch(() => undefined, io, (text) => wakes.push(text));
+	t.after(() => handle.stop());
+
+	t.mock.timers.tick(1000);
+
+	assert.deepEqual(wakes, ["[fleet] claude-retest: error\n\nAPI Error: Connection lost mid-response."]);
+});
+
+test("a container the watch first sees on a dialog wakes the host, and one first seen idle does not", (t) => {
+	const { io } = fleet(t, [
+		{ name: "claude-asks", address: "t20", state: "blocked" },
+		{ name: "claude-waits", address: "t21", state: "idle" },
+	]);
+	const wakes: string[] = [];
+	const handle = watch(() => undefined, io, (text) => wakes.push(text));
+	t.after(() => handle.stop());
+
+	t.mock.timers.tick(1000);
+
+	assert.deepEqual(wakes, [`[fleet] claude-asks: blocked\n\n${REPORT}`]);
+});
+
 test("a settle that says nothing new since the last wake, as after compacting while idle, wakes nobody", (t) => {
 	const { wakes, turn } = settles(t, REPORT);
 

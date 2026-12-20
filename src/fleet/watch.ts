@@ -283,6 +283,7 @@ export function watch(
 		for (const a of fresh)
 			tracked.set(a.name, { name: a.name, status: a.status, since: now, rang: now, terminal: a.terminal, turn: a.turn });
 		report();
+		for (const a of fresh) if (a.status === "error" || a.status === "blocked") settled(a.name, a.status);
 		if (fresh.length)
 			io.log(
 				`[fleet] watching ${[...tracked.values()].map((t) => `${t.name} ${t.status}`).join(", ")}`,
