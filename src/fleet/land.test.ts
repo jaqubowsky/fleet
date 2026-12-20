@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { fakeIo } from "./fake-io.ts";
+import { NoAnswer } from "./io.ts";
 import { SAMPLE_PROFILES } from "../profile/fixture.ts";
 import { baseBranch, isBase, land, landRefusal } from "./land.ts";
 
@@ -263,6 +264,18 @@ test("a signature declined on the second repository resumes on rerun without ask
 	assert.equal(f.verdict(1), "G");
 	for (const index of [0, 1])
 		assert.equal(f.landed(index), f.git(f.guests[index], "rev-parse", "HEAD"));
+});
+
+test("a signature nobody approves on Touch ID ends with a wait limit and the prompt named", (t) => {
+	const f = fixture(t, ["one"]);
+	const git = f.io.git;
+	f.io.git = (args, cwd, opts) => {
+		if (!(args[0] === "commit-tree" && args.includes("-S"))) return git(args, cwd, opts);
+		if (!opts?.timeoutMs) throw new Error("commit-tree -S ran with no wait limit");
+		throw new NoAnswer("git commit-tree", opts.timeoutMs);
+	};
+
+	assert.throws(() => land(f.input(), f.io), /one: git commit-tree -S gave no answer within \d+s, most often a Touch ID prompt/);
 });
 
 test("two repositories land from their own sandbox clones into their branches and anchors without touching a host checkout", (t) => {
@@ -687,6 +700,22 @@ test("a rebased branch is refused without --force and pushed with a lease with i
 		f.io.calls.some(
 			(call) => call[2] === "push" && call.includes(`--force-with-lease=refs/heads/task:${pushed}`),
 		),
+	);
+});
+
+test("a push nobody approves on Touch ID ends with a wait limit and the prompt named, not a --force hint", (t) => {
+	const f = fixture(t, ["one"], { owner: "acme" });
+	const git = f.io.git;
+	f.io.git = (args, cwd, opts) => {
+		if (args[0] !== "push" && args[0] !== "ls-remote") return git(args, cwd, opts);
+		if (!opts?.timeoutMs) throw new Error(`git ${args[0]} ran with no wait limit`);
+		if (args[0] === "ls-remote") return git(args, cwd, opts);
+		throw new NoAnswer("git push", opts.timeoutMs);
+	};
+
+	assert.throws(
+		() => land(f.input({ push: true }), f.io),
+		(error: Error) => /Touch ID/.test(error.message) && !/--force/.test(error.message),
 	);
 });
 

@@ -9,7 +9,7 @@ export type Io = {
 	hcText(args: string[]): string;
 	app<T = unknown>(args: string[]): T;
 	follow(command: string, args: string[], onLine: (line: string) => void, onClose: () => void): () => void;
-	git(args: string[], cwd: string, opts?: { env?: Record<string, string>; input?: string }): string;
+	git(args: string[], cwd: string, opts?: { env?: Record<string, string>; input?: string; timeoutMs?: number }): string;
 	gh(args: string[], cwd: string): string;
 	read(path: string): string | undefined;
 	write(path: string, text: string, mode?: number): void;
@@ -33,6 +33,12 @@ export type Io = {
 	env(name: string): string | undefined;
 };
 
+export class NoAnswer extends Error {
+	constructor(command: string, timeoutMs: number) {
+		super(`${command} gave no answer within ${timeoutMs / 1000}s`);
+	}
+}
+
 function shell(cmd: string, args: string[], opts: { quiet?: boolean; stream?: boolean; cwd?: string; timeoutMs?: number; input?: string; env?: Record<string, string> } = {}): string {
 	const result = spawnSync(cmd, args, {
 		cwd: opts.cwd,
@@ -44,7 +50,7 @@ function shell(cmd: string, args: string[], opts: { quiet?: boolean; stream?: bo
 		maxBuffer: 64 * 1024 * 1024,
 	});
 	const shown = args.map((a) => (a.length > 80 ? `${a.slice(0, 77)}...` : a)).join(" ");
-	if ((result.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT") throw new Error(`${cmd} ${shown} gave no answer within ${(opts.timeoutMs ?? 0) / 1000}s`);
+	if ((result.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT") throw new NoAnswer(`${cmd} ${shown}`, opts.timeoutMs ?? 0);
 	if (result.error) throw result.error;
 	if (result.status !== 0) {
 		const tail = [opts.quiet ? result.stderr : "", result.stdout].filter(Boolean).join("\n").trim().split("\n").slice(-20).join("\n");

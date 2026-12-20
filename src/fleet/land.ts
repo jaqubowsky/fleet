@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 import { repoName } from "../profile/profile.ts";
-import type { Io } from "./io.ts";
+import { type Io, NoAnswer } from "./io.ts";
 import { slug } from "./name.ts";
 import { repoProfile } from "./permissions.ts";
 import {
@@ -72,6 +72,25 @@ export function landRefusal(
 	if (checkedOut.includes(checkout.branch))
 		return `${checkout.branch} is checked out in the host repository; switch away first`;
 	return undefined;
+}
+
+const PROMPT_WAIT_MS = 120_000;
+
+class Unapproved extends Error {}
+
+function unapproved(entry: Entry, step: string, error: unknown): unknown {
+	if (!(error instanceof NoAnswer)) return error;
+	return new Unapproved(
+		`${entry.name}: git ${step} gave no answer within ${PROMPT_WAIT_MS / 1000}s, most often a Touch ID prompt nobody approved; approve it when it shows and land again`,
+	);
+}
+
+function fromOrigin(entry: Entry, args: string[], io: Io): string {
+	try {
+		return io.git(args, entry.repo, { timeoutMs: PROMPT_WAIT_MS });
+	} catch (error) {
+		throw unapproved(entry, args[0], error);
+	}
 }
 
 export function landedRef(sandbox: string, entry: Entry): string {
@@ -190,7 +209,7 @@ function moveAnchor(landing: Landing, io: Io): boolean {
 	const anchored = ref(entry.repo, `${refs}/landed`, io);
 	if (anchored && !isAncestor(entry.repo, anchored, `refs/heads/${branch}`, io)) {
 		const base = `origin/${entry.base}`;
-		io.git(["fetch", "--quiet", "origin", entry.base], entry.repo);
+		fromOrigin(entry, ["fetch", "--quiet", "origin", entry.base], io);
 		if (!onBase(entry.repo, anchored, base, io))
 			throw new Error(
 				`${entry.name}: ${refs}/landed anchors ${entry.branch}, which ${base} does not hold yet; land ${entry.branch} without --branch, or land ${branch} once ${entry.branch} is merged`,
@@ -252,15 +271,18 @@ function fetch(
 	);
 	if (!landing.signs && !fetchesBase) return;
 	try {
-		io.git(["fetch", "--quiet", "origin", entry.base], entry.repo);
+		fromOrigin(entry, ["fetch", "--quiet", "origin", entry.base], io);
 	} catch (error) {
+		if (error instanceof Unapproved) throw error;
 		throw new Error(
 			`${entry.name}: ${(error as Error).message}\nwhen origin deleted ${entry.base} after its merge, land with --base <the branch the work now builds on>`,
 		);
 	}
 	try {
-		io.git(["fetch", "--quiet", "origin", branch], entry.repo);
-	} catch {}
+		fromOrigin(entry, ["fetch", "--quiet", "origin", branch], io);
+	} catch (error) {
+		if (error instanceof Unapproved) throw error;
+	}
 }
 
 type Move = {
@@ -422,6 +444,7 @@ function recreate(
 				GIT_AUTHOR_DATE: date,
 			},
 			input: `${message}\n`,
+			timeoutMs: signs ? PROMPT_WAIT_MS : undefined,
 		},
 	);
 }
@@ -448,8 +471,13 @@ function sign(landing: Landing, io: Io): void {
 		.split("\n")
 		.filter(Boolean)) {
 		const [commit, verdict, ...parents] = line.split(" ");
-		if (verdict !== "G" || parents.some((parent) => mapped.has(parent)))
-			mapped.set(commit, recreate(entry.repo, commit, mapped, true, io));
+		if (verdict !== "G" || parents.some((parent) => mapped.has(parent))) {
+			try {
+				mapped.set(commit, recreate(entry.repo, commit, mapped, true, io));
+			} catch (error) {
+				throw unapproved(entry, "commit-tree -S", error);
+			}
+		}
 	}
 	const signed = mapped.get(tip);
 	if (!signed) return;
@@ -460,12 +488,11 @@ function sign(landing: Landing, io: Io): void {
 function push(landing: Landing, force: boolean, io: Io): void {
 	const { entry, branch } = landing;
 	const tip = io.git(["rev-parse", `refs/heads/${branch}`], entry.repo);
-	const remote = io
-		.git(["ls-remote", "--heads", "origin", `refs/heads/${branch}`], entry.repo)
-		.split(/\s+/)[0];
+	const remote = fromOrigin(entry, ["ls-remote", "--heads", "origin", `refs/heads/${branch}`], io).split(/\s+/)[0];
 	if (remote === tip) return;
 	try {
-		io.git(
+		fromOrigin(
+			entry,
 			[
 				"push",
 				"--quiet",
@@ -474,9 +501,10 @@ function push(landing: Landing, force: boolean, io: Io): void {
 				"origin",
 				`refs/heads/${branch}:refs/heads/${branch}`,
 			],
-			entry.repo,
+			io,
 		);
 	} catch (error) {
+		if (error instanceof Unapproved) throw error;
 		throw new Error(
 			`${entry.name}: ${branch} stayed local: ${(error as Error).message}\n${force ? "origin moved since it was read; fetch, look at what it holds, and land again" : "the branch is no longer a fast-forward of origin; land with --force to push it with a lease"}`,
 		);
