@@ -18,4 +18,4 @@ A fact about starting the app that the runbook lacks or contradicts goes into `r
 
 ## Stop
 
-`run.sh stop`, then a request per port confirms nothing answers; the stop script's own report is not that confirmation. The lines the start added to `/etc/sandbox-persistent.sh` come out.
+`run.sh stop`, then a request per port confirms nothing answers; the stop script's own report is not that confirmation. The lines the start added to `/etc/sandbox-persistent.sh` come out with `sudo sed -i '/<pattern>/d' /etc/sandbox-persistent.sh`: plain `sed -i` writes its temp file in `/etc`, which the agent cannot write.

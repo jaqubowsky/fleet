@@ -65,4 +65,4 @@ Before driving a screen, read its `features/<screen>.md`. After cleanup, from th
 
 ## Cleanup
 
-`playwright-cli close`; the app stays up. The lines this run added to `/etc/sandbox-persistent.sh` come out. `git status --porcelain` comes back as clean as the checkout proof recorded it in every repository, and a multi-repository report still names the complete set of SHAs that actually ran. Publication, pushes and merges stay with the person.
+`playwright-cli close`; the app stays up. The lines this run added to `/etc/sandbox-persistent.sh` come out with `sudo sed -i '/<pattern>/d' /etc/sandbox-persistent.sh`: plain `sed -i` writes its temp file in `/etc`, which the agent cannot write. `git status --porcelain` comes back as clean as the checkout proof recorded it in every repository, and a multi-repository report still names the complete set of SHAs that actually ran. Publication, pushes and merges stay with the person.
