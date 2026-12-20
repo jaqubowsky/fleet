@@ -630,7 +630,7 @@ test("every harness keeps every harness's credentials off limits", () => {
 	}
 });
 
-test("an explicit allow covers one plain read-only git or orchestration command, or a push or PR the profile grants at auto, and nothing chained to it", () => {
+test("an explicit allow covers one plain read-only git or orchestration command, a push or PR the profile grants at auto, or a feature branch push it grants at human, and nothing chained to it", () => {
 	const auto = at(PRIVATE);
 	assert.equal(
 		decide("Bash", { command: "git push -u origin feat/login" }, auto).explicit,
@@ -647,6 +647,21 @@ test("an explicit allow covers one plain read-only git or orchestration command,
 	assert.equal(
 		decide("Bash", { command: "git push origin main" }, here).explicit,
 		undefined,
+	);
+	assert.equal(
+		decide("Bash", { command: "git push -u origin feat/login" }, here).explicit,
+		true,
+	);
+	assert.equal(
+		decide("Bash", { command: "git push origin feat/login:main" }, here).explicit,
+		undefined,
+	);
+	assert.equal(decide("Bash", { command: "git push" }, here).explicit, undefined);
+	for (const command of ["git push origin HEAD", "git push origin refs/heads/main", "git push origin feat/login:refs/heads/master", "git push -u origin feat/login 2>&1 | tail -3"])
+		assert.equal(decide("Bash", { command }, here).explicit, undefined, command);
+	assert.equal(
+		decide("Bash", { command: "git push -u origin feat/login" }, at(NO_PUSH)).decision,
+		"deny",
 	);
 	assert.equal(decide("Bash", { command: "git status" }, here).explicit, true);
 	assert.equal(

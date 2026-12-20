@@ -258,7 +258,7 @@ function says(): Record<string, Record<string, Record<string, string>>> {
 			push: {
 				none:
 					"nothing on the host pushes this repository; the guard refuses `git push`",
-				human: `start the push with \`git push\` or \`${CLI} land --push\`; the person confirms it with Touch ID`,
+				human: `start the push yourself with \`${CLI} land --push <sandbox>\`, or with a bare \`git push -u origin <feature branch>\` with nothing piped or chained to it, which the guard lets past the permission check; the person confirms it with Touch ID`,
 				auto: `push with \`git push\`, never forced; the guard allows it, and \`${CLI} profile --apply\` keeps the origin on HTTPS with no branch tracking`,
 			},
 			pr: {

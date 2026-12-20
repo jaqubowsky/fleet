@@ -195,6 +195,11 @@ const EXPANSION = /\$\{[^}]*\}|\$\w*|\[[^\]]*\]|\{[^}]*\}/g;
 const LEAD_END =
 	/&&|\|\||[|&(){}'"`]|\$\(|\b(if|then|else|elif|fi|for|select|while|until|do|done|case|esac|function|coproc)\b/;
 const ASSIGNMENT = /(?<=^|[;\n])[ \t]*(\w+)=([\w./:@%+,~-]+)[ \t]*(?=[;\n]|$)/g;
+const NOT_A_FEATURE_BRANCH = /^(refs\/heads\/)?(main|master|HEAD)$|^refs\/(?!heads\/)/;
+const featurePush = (subject: string): boolean => {
+	const refspecs = subject.trim().split(/\s+/).slice(2).filter((word) => !word.startsWith("-")).slice(1);
+	return refspecs.length > 0 && refspecs.every((refspec) => !refspec.split(":").some((branch) => NOT_A_FEATURE_BRANCH.test(branch)));
+};
 const CD = /(^|[;&|\n(]|&&)\s*(cd|pushd)\s+([^\s;&|)]+)/g;
 const CD_LAST_ARGUMENT = /(?<=[^\s<>]\s+)([^\s;&|<>$`'"(){}]+)(\s*&&\s*(?:cd|pushd)\s+)\$_(?!\w)/g;
 
@@ -348,6 +353,8 @@ export function decide(
 			);
 		if (push === "auto" && OWN_PUSH.test(subject))
 			return granted("This repository's profile lets the host push.");
+		if (push === "human" && OWN_PUSH.test(subject) && featurePush(subject))
+			return granted("This repository's profile lets the host start the push of a feature branch; the person confirms it with Touch ID.");
 	}
 
 	const pr = PR_WRITE.exec(run);
