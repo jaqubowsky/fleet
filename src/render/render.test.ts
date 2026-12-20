@@ -846,6 +846,8 @@ for (const name of Object.keys(KINDS) as (keyof typeof KINDS)[]) {
 			assert.ok(
 				rendered(out, "container", "context/container/touched-comments.sh").includes("merge-base"),
 			);
+			for (const [, file] of rendered(out, "container", "context/Dockerfile").matchAll(/^COPY\b.*\s(container\/\S+)\s/gm))
+				rendered(out, "container", `context/${file}`);
 		});
 	});
 }
