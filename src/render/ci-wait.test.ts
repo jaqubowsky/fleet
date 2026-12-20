@@ -11,8 +11,8 @@ const root = resolve(import.meta.dirname, "../..");
 const sha = "a".repeat(40);
 const cases = [
 	{ name: "pending", pending: 1, state: "pending", exit: 1, reads: 20 },
-	{ name: "settled success", pending: 0, state: "success", exit: 0, reads: 1 },
-	{ name: "settled failure", pending: 0, state: "failure", exit: 0, reads: 1 },
+	{ name: "settled success", pending: 0, state: "success", exit: 0, reads: 2 },
+	{ name: "settled failure", pending: 0, state: "failure", exit: 0, reads: 2 },
 	{ name: "unavailable read", pending: 0, state: "unavailable", exit: 2, reads: 3 },
 ];
 

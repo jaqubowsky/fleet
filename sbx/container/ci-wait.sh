@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: ci-wait <owner>/<repo> <pr number>"
+usage="usage: ci-wait <owner>/<repo> <pr number> [--review-requested]"
 
 count() {
   case "$1" in ''|*[!0-9]*) return 1 ;; esac
@@ -20,9 +20,9 @@ summary_note() {
 }
 
 main() {
-  [[ "$#" == 2 ]] || { echo "$usage"; exit 2; }
-  local repo="$1" pr="$2" reads=20 interval="${CI_WAIT_INTERVAL:-60}"
-  local sha pending total ran ci state statuses summary reviews assessed note coderabbit skipped i failed=0
+  [[ "$#" == 2 || ( "$#" == 3 && "$3" == --review-requested ) ]] || { echo "$usage"; exit 2; }
+  local repo="$1" pr="$2" requested="${3:-}" reads=20 interval="${CI_WAIT_INTERVAL:-60}"
+  local sha pending total ran ci state statuses summary reviews assessed note coderabbit skipped i failed=0 agreed=0
   sha="$(gh api "repos/$repo/pulls/$pr" --jq .head.sha)"
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "head read failed: $sha"; exit 2; }
   echo "head $sha"
@@ -42,7 +42,7 @@ main() {
     if [[ -n "$summary" && "$assessed" != "$sha" ]] && ! grep -qx "$sha" <<<"$reviews"; then
       case "$note" in
         pending|reviewing) coderabbit=", coderabbit $note" ;;
-        *) skipped="coderabbit $note, so this wait ends without its review of $sha" ;;
+        *) if [[ -n "$requested" ]]; then coderabbit=", coderabbit $note"; else skipped="coderabbit $note, so this wait ends without its review of $sha"; fi ;;
       esac
     fi
     echo "read $i/$reads: $pending of $total runs pending, status $state, $statuses statuses$coderabbit${skipped:+, $note}"
@@ -59,7 +59,12 @@ main() {
     ci=""
     if [[ "$pending" == 0 && "$total" != 0 && "$ran" == 0 && "$i" -ge 3 ]]; then ci="no check ran on $sha: every run was skipped"; fi
     if [[ "$total" == 0 && -n "$summary" && "$i" -ge 3 ]]; then ci="no run registered on $sha"; fi
-    if [[ -z "$coderabbit" ]] && { [[ -n "$ci" ]] || [[ "$pending" == 0 && "$total" != 0 && "$ran" != 0 && ( "$state" != pending || "$statuses" == 0 ) ]]; }; then
+    if [[ -z "$coderabbit" && -z "$ci" && "$pending" == 0 && "$total" != 0 && "$ran" != 0 && ( "$state" != pending || "$statuses" == 0 ) ]]; then
+      agreed=$((agreed + 1))
+    else
+      agreed=0
+    fi
+    if [[ -z "$coderabbit" ]] && { [[ -n "$ci" ]] || [[ "$agreed" -ge 2 ]]; }; then
       [[ -z "$skipped" ]] || echo "$skipped"
       [[ -z "$ci" ]] || echo "$ci"
       gh run list --repo "$repo" --commit "$sha" --json name,status,conclusion,url

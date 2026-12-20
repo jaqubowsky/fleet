@@ -23,6 +23,7 @@ function ciWait(
 		summary?: string;
 		reviews?: string;
 		hint?: boolean;
+		laterReads?: { pending: string; total: string };
 	},
 	...args: string[]
 ) {
@@ -39,8 +40,9 @@ case "$*" in
   *"run list"*"select"*)
     n=$(( $(cat "${bin}/reads" 2>/dev/null || echo 0) + 1 )); echo "$n" > "${bin}/reads"
     if (( n <= ${gh.failedReads ?? 0} )); then echo 'failed to get runs: EOF' >&2; exit 1; fi
-    echo '${gh.pending}' ;;
-  *"run list"*"--jq length"*) echo '${gh.total}' ;;
+    if (( n > 1 )) && [[ -n '${gh.laterReads?.pending ?? ""}' ]]; then echo '${gh.laterReads?.pending}'; else echo '${gh.pending}'; fi ;;
+  *"run list"*"--jq length"*)
+    if (( $(cat "${bin}/reads" 2>/dev/null || echo 0) > 1 )) && [[ -n '${gh.laterReads?.total ?? ""}' ]]; then echo '${gh.laterReads?.total}'; else echo '${gh.total}'; fi ;;
   *"run list"*) echo '[]' ;;
   *"--jq .state"*) echo '${gh.state}' ;;
   *"--jq .total_count"*) echo '${gh.contexts ?? "1"}' ;;
@@ -61,11 +63,34 @@ esac
 	return { status: run.status, out: run.stdout + run.stderr };
 }
 
-test("settled runs end the wait green", () => {
+test("settled runs end the wait green once a second read agrees", () => {
 	const run = ciWait({ pending: "0", total: "2", state: "success" });
 
 	assert.equal(run.status, 0);
-	assert.match(run.out, /read 1\/20: 0 of 2 runs pending, status success/);
+	assert.match(run.out, /read 2\/20: 0 of 2 runs pending, status success/);
+	assert.doesNotMatch(run.out, /read 3\//);
+});
+
+test("runs a label starts after the first read keep the wait going", () => {
+	const run = ciWait({ pending: "0", total: "5", state: "success", laterReads: { pending: "3", total: "8" } });
+
+	assert.equal(run.status, 1);
+	assert.match(run.out, /read 2\/20: 3 of 8 runs pending/);
+	assert.match(run.out, /still pending after 20 reads/);
+});
+
+test("a requested coderabbit review keeps the wait going through a paused note", () => {
+	const run = ciWait({ pending: "0", total: "2", state: "pending", contexts: "0", summary: `${"b".repeat(40)} review-paused` }, "--review-requested");
+
+	assert.equal(run.status, 1);
+	assert.match(run.out, /read 20\/20: 0 of 2 runs pending, status pending, 0 statuses, coderabbit review-paused/);
+	assert.doesNotMatch(run.out, /ends without its review/);
+});
+
+test("a requested coderabbit review ends the wait once coderabbit reviews the head", () => {
+	const run = ciWait({ pending: "0", total: "2", state: "pending", contexts: "0", summary: `${"b".repeat(40)} review-paused`, reviews: `${sha}\\n` }, "--review-requested");
+
+	assert.equal(run.status, 0);
 });
 
 test("runs still pending after the last read are a finding", () => {
@@ -167,11 +192,11 @@ test("a head that conflicts with its base ends the wait, since no run will start
 	assert.doesNotMatch(run.out, /read 2\//);
 });
 
-test("ci settled before the wait starts ends it without sleeping", () => {
-	const run = ciWait({ pending: "0", total: "2", state: "success", interval: "60" });
+test("the first read comes before the first sleep", () => {
+	const run = ciWait({ pending: "0", total: "0", state: "pending", contexts: "0", mergeable: "dirty", interval: "60" });
 
-	assert.equal(run.status, 0);
-	assert.match(run.out, /read 1\/20: 0 of 2 runs pending, status success/);
+	assert.equal(run.status, 3);
+	assert.match(run.out, /read 1\/20/);
 });
 
 test("a read lost to the network is read again", () => {
