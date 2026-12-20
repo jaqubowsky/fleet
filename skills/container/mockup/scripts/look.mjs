@@ -8,18 +8,26 @@ import vm from "node:vm";
 const PAGE = { w: 1440, h: 900 };
 const SETTLE_MS = 600;
 const STEP_MS = 400;
-const NARROW = [320, 768];
 const PARALLEL = 4;
 
 const root = resolve("mockup");
 const boardFile = join(root, "board.js");
 const checker = readFileSync(new URL("check-layout.js", import.meta.url), "utf8");
-const only = process.argv.slice(2);
 
 function fail(message) {
   console.error(`look: ${message}`);
   process.exit(2);
 }
+
+function parseArgs(args) {
+  const at = args.indexOf("--widths");
+  if (at === -1) return { narrow: [320, 768], only: args };
+  const value = args[at + 1] ?? "";
+  if (!/^[1-9]\d*(,[1-9]\d*)*$/.test(value)) fail(`--widths takes the widths the project serves in px, comma-separated, such as --widths 1280,1920; got "${value}"`);
+  return { narrow: value.split(",").map(Number), only: args.filter((_, i) => i !== at && i !== at + 1) };
+}
+
+const { narrow: NARROW, only } = parseArgs(process.argv.slice(2));
 
 function readBoard() {
   if (!existsSync(boardFile)) fail(`no ${boardFile}; run from the task directory after Build`);
