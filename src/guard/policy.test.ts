@@ -33,6 +33,8 @@ test("a commit message that is not one conventional line is refused with the for
 		'git commit --trailer "Co-authored-by: X" -m "fix: return an empty document"',
 		'git commit --mes="Fix stuff"',
 		"git commit --fil=msg.txt",
+		'git commit -m "fixup! Return an empty document"',
+		'git commit -m "fixup! fixup! fix(parser): return an empty document"',
 	]) {
 		const verdict = decide("Bash", { command }, here);
 		assert.equal(verdict.decision, "deny", command);
@@ -47,6 +49,9 @@ test("a commit message that is not one conventional line is refused with the for
 		'git commit -m "fix(import): read UTF-8 names and SHA-256 sums"',
 		"git commit -m 'docs: name $FLEET_ARTIFACTS in the runbook'",
 		"git commit -m 'docs: quote `fleet ls` in the guide'",
+		'git commit -m "fixup! fix(parser): return an empty document"',
+		"git commit --fixup=0a1b2c3",
+		"git commit --fixup 0a1b2c3",
 	]) {
 		assert.equal(commitFormatRefusal(command), undefined, command);
 		assert.equal(refusal(command, import.meta.dirname), undefined, command);

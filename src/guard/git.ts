@@ -91,7 +91,8 @@ export function commitFormatRefusal(command: string): string | undefined {
 			const messages = commitMessages(call!.args);
 			if (messages === undefined) return true;
 			if (messages.length === 0) return false;
-			return messages.length > 1 || !ONE_LINE.test(messages[0]) || TICKET_ID.test(messages[0]);
+			const subject = messages[0].replace(/^fixup! /, "");
+			return messages.length > 1 || !ONE_LINE.test(subject) || TICKET_ID.test(subject);
 		});
 	return bad
 		? "A commit message is one line, `type(scope): subject`: a conventional type, an optional scope, a lowercase imperative subject with no trailing period, and no body or trailer. A ticket id stays out of the commit, in the scope and the subject alike. Pass it as one literal `-m`."
