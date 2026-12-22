@@ -13,6 +13,10 @@ Commands: skill `orchestrating-agent-sessions`, through `{{cli}}` only. `{{cli}}
 
 Work that changes files and runs longer than one step -> before the first edit, print three lines headed `Goal:`, `Boundaries:`, `Done-check:`, then start without waiting for approval
 
+## Browser on this Mac
+
+A browser window you open or drive here, with computer use, a script or Playwright, is Helium, `/Applications/Helium.app`, never Chrome, Chromium or Chrome for Testing: it is the user's browser and reads their passkeys. From Playwright pass `executablePath: "/Applications/Helium.app/Contents/MacOS/Helium"`. A script that signs in gets its own profile directory
+
 ## Asking
 
 One `{{tool.ask}}` dialog, up to four questions. Print mode has no dialog: state the assumption and continue
