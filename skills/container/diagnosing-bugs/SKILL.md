@@ -11,9 +11,9 @@ Replace secrets with `<REDACTED>`, read credentials from env vars, and show only
 
 ## Steps
 
-1. **Symptom.** Write down the exact symptom.
+1. **Symptom.** Write down the user's exact symptom: the error text, the wrong output, the timing, the screen and action. Done when a check can tell it from a nearby different one.
 2. **Loop.** Show a small command going red on that symptom, repeatably, unattended, in seconds. Load the `playwright-cli` skill before using it. Shrink the scenario only to sharpen the next experiment or regression test. For a visual symptom without browser automation, a flaky bug, a workspace tests dirty, or no loop after cheap options, read [references/hard-bugs.md](references/hard-bugs.md).
-3. **Cause.** Rank hypotheses that predict different results, including each difference from the nearest working example. Tag debug logs with one prefix (`[DEBUG-a4f2]`). Fix only after the loop shows a result only one hypothesis predicted. Causes outside your reach stay unknown even when injection reproduces their effect.
+3. **Cause.** Rank hypotheses that predict different results, including each difference from the nearest working example. Tag debug logs with one prefix (`[DEBUG-a4f2]`). Fix only after the loop shows a result only one hypothesis predicted: a red test on a suspect the grep found, plus a theory, is still step 2, and a deadline does not change that. Causes outside your reach stay unknown even when injection reproduces their effect.
 4. **Fix.** First see the regression test fail at the seam reproducing the real pattern; report if only a shallower one exists. Fix only the source of the bad value in that commit. Then the test and original loop must pass.
 5. **Close.** Remove debug lines and throwaway harnesses. Before or with the fix, record where the reviewer reads: symptom, cause, reproduction, what it rests on, what stays open, and any structural prevention.
 

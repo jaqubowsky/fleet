@@ -7,7 +7,7 @@ description: 'Bringing an old pull request up to date with its base, or recommen
 
 A clean rebase proves the commits apply, not that the pull request still belongs in the product: decide that first. Write everything into `modernize.md` where your seat keeps outputs.
 
-First, if `git rev-parse origin/<base>` differs from `gh api repos/<owner>/<repo>/branches/<base> --jq .commit.sha`, report the stale base and stop.
+First, if `git rev-parse origin/<base>` differs from `gh api repos/<owner>/<repo>/branches/<base> --jq .commit.sha`, the checkout behind `origin` owes a fetch: report the stale base and stop.
 
 ## 1. The goal
 
@@ -25,13 +25,15 @@ Cite a commit, pull request or empty search on whether the problem is solved, an
 - **REWORK**: only the goal holds. Name the smallest rewrite and stop unless the order asks for it.
 - **CLOSE**: obsolete or not worth its upkeep. Only the user's word closes it.
 
+Age and the work already in a pull request are no evidence either way.
+
 ## 4. The rebase
 
 The order authorizes the rebase. The forced push follows your seat's push permission.
 
 1. `git branch modernize-before <head>`
 2. `git rebase origin/<base>`. If a conflict shows product disagreement, return to step 3 as REWORK.
-3. `git range-diff <merge-base>..modernize-before origin/<base>..HEAD`
+3. `git range-diff <merge-base>..modernize-before origin/<base>..HEAD`. Done when every commit pairs with its old self and each change inside a pair is a conflict resolution you can name.
 4. Run once: touched files' slice tests and every test importing them.
 
 ## Closing message

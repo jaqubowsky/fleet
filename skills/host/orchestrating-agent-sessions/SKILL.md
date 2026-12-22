@@ -21,7 +21,7 @@ Each task has one container with a private clone per `--repo`. Its task director
 
 After `{{cli}} up`, write its description, comments, attachments, linked documents and related issues into `ticket.md`, below the existing first line, which starts delivery. Download files and images beside it; link only what you cannot download. Add any sub-agent report a task decision rests on, now or later, and name it in `ticket.md`. The steer is one line: the outcome and that path. The container ticks its criteria there with evidence.
 
-A test of finished work is blind. Its `ticket.md` holds only:
+A test of finished work is blind, because a tester handed the implementer's material repeats the implementer's walk. Its `ticket.md` holds only:
 
 - the user's order
 - each change's tracker description, with acceptance criteria as the tracker states them

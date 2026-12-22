@@ -58,7 +58,7 @@ After `Target crashed`, reopen and walk the criterion again. Inside `run-code` a
 
 Take one screenshot per criterion, at the state that decides its verdict, saved by absolute path as `<NN>-<criterion-slug>.png` in the run directory. Scroll the state into view, `highlight <ref>` the element and capture the viewport. Use full page only when one criterion covers the whole page. For a failed criterion add the console or response showing the cause, as text. Do not record tracing or video here; a video is a replay of its own, after the walk.
 
-Read every capture yourself before filing it: confirm the named state and account for everything else in the frame. Use Full HD unless the criterion needs a smaller screen; then `resize` and say so in the report.
+Read every capture yourself before filing it, since a snapshot passes a layout that renders wrong: confirm the named state and account for everything else in the frame. Use Full HD unless the criterion needs a smaller screen; then `resize` and say so in the report.
 
 `playwright-cli request <id>` prints session tokens. Always run `playwright-cli request <id> | grep -viE '^ *(authorization|cookie):'`.
 

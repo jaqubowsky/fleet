@@ -23,12 +23,12 @@ What a removed comment said goes into a name, the structure or a test name. Done
 Read the range once per concern, fixing every case:
 
 1. A guard, fallback, retry or default for a case no caller, test or run reaches.
-2. Dead code; `git grep` first.
-3. Duplicated rules, constants, shapes.
-4. Code unlike its file.
-5. Added directives silencing correctness rules.
+2. Dead code, which nothing reads. `git grep` the name across the repository before calling it unused.
+3. The same rule, constant or shape written twice in what the range adds.
+4. Code unlike the rest of its file: another pattern, naming or structure for the same job.
+5. A lint or type directive the range adds, such as `eslint-disable` or `@ts-expect-error`, whose rule guards correctness: fix what it silences.
 
-Rerun the changed files' tests.
+Done when every case is fixed and the changed files' tests pass again.
 
 ## Report
 
@@ -37,7 +37,9 @@ One block in the closing message, one line per case:
 ```text
 simplicity pass  origin/main...HEAD + working tree
 comments         --added: removed 9 lines
+unreachable      early return on an already filtered match
 twice            VAT rounding became roundVat
+unlike           fetchEntries page loop became useInfiniteQuery, as the other lists do
 ```
 
 Nothing removed: one line, `none found`.

@@ -9,7 +9,7 @@ A **round** is one push: wait, fix everything fixable in one batch, hand back. Y
 
 ## The round
 
-1. **Resync** only if someone else signed and pushed your last round: `git fetch origin && git reset --hard origin/<branch>`.
+1. **Resync** only if someone else signed and pushed your last round, since signing rewrote your commits: `git fetch origin && git reset --hard origin/<branch>`.
 
 2. **Wait for the pull request to change.** Read nothing before the wait settles.
 
@@ -25,7 +25,7 @@ After a comment that asks CodeRabbit for a review, add `--review-requested`.
 {{ci.wait}}
 The wait ends by recording the settled state: the runs and commit status it read, or the finding that ended it.
 
-3. **Read what is fresh**, meaning newer than your last push, plus every unresolved thread. Read CI as {{refs.ci}} says, naming the repository in every call. CodeRabbit posts no commit status. Its review bodies' "Outside diff range comments" and "Nitpick comments" hold findings that have no thread.
+3. **Read what is fresh**, meaning newer than your last push, plus every unresolved thread. Read CI as {{refs.ci}} says, naming the repository in every call. CodeRabbit posts no commit status. Its review bodies' "Outside diff range comments" and "Nitpick comments" hold findings that have no thread, and a bot's first pass is often one long comment, so an empty threads list can still carry a review.
 
 ```bash
 gh api repos/<owner>/<repo>/pulls/<number> --jq '{number, state, head: .head.sha, draft, mergeable}'
@@ -100,7 +100,7 @@ If a call is refused for want of scope, or a push reveals a rule no probe shows,
 
 ## Done
 
-Do not judge by `mergeStateStatus` or `mergeable`. Treat every Actions run and commit status on the head as required. On the current head, all three must hold:
+Do not judge by `mergeStateStatus`, which a required approval holds at `BLOCKED`, or by `mergeable`, which reports only conflicts. Treat every Actions run and commit status on the head as required. On the current head, all three must hold:
 
 - every Actions run is green as {{refs.ci}} defines it, and the combined commit status is `success`
 - every fresh finding is fixed, or rejected in writing in the closing message

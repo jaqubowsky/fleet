@@ -108,9 +108,13 @@ A numbered list of slices in implementation order, each one commit: what it deli
 
 ```md
 1. Restoring a project with its files
-   Delivers: the owner gets the project back with its files.
+   Delivers: the owner gets the project back with the files deleted with it. Files deleted earlier stay in the trash.
    Changes: `~ restoreProject`, `~ files.deleted_batch_id`.
    Closes criteria 1 and 2, proved by a `restoreProject` service test. Waits for nothing.
+2. The restored count on the trash list
+   Delivers: after a restore the list says how many files came back.
+   Changes: `+ restoredFiles`, `~ TrashPage`.
+   Closes criterion 3, proved by a trash page component test. Waits for slice 1.
 ```
 
 Then `How it connects`: numbered steps in the order they run, from the trigger to the outcome, one sentence each, for a mid-level developer of this repository.

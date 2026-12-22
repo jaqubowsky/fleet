@@ -94,7 +94,7 @@ Hunt for restatements that one word can retire: "fast, deterministic, low-overhe
 - Write a rule, ref or skill as **today's design**, as if new: never an older layout, a legacy path, or what changed. History lives in git and the ADRs.
 - If a validator, a hook or a regex can enforce a constraint, automate it. Keep the document for judgement calls.
 - Hunt **no-ops** sentence by sentence: instructions the model already obeys by default. Delete the whole sentence rather than trimming it. Settle disputes by running the document, not by debate. Replace a leading word too weak to beat the default with a stronger one (_be thorough_ becomes _relentless_).
-- Keep a line because a run shows it changing behaviour, and test a cut like an addition. A fix that adds a rule removes the rule it replaces. End each pass by reporting the document's length beside the previous one (`wc -w`).
+- Keep a line because a run shows it changing behaviour, and test a cut like an addition. A fix that adds a rule removes the rule it replaces. A shortening pass keeps the reason behind a rule, the environment fact and the completion criterion: a question about the rule passes without them, so its score does not show the loss. End each pass by reporting the document's length beside the previous one (`wc -w`).
 
 ## Refining against runs
 

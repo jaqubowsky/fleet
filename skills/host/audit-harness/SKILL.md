@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Audit harness
 
-Audit how work runs at `{{root}}` and in the process around it.
+Audit how work runs at `{{root}}` and in the process around it. End with proposals and edit nothing: changes are the user's call.
 
 ## 1. Read the session
 
@@ -14,7 +14,9 @@ Audit how work runs at `{{root}}` and in the process around it.
 
 ## 2. Find friction
 
-Read each `friction.md` of the window first, before any transcript. Confirm its entries in that task's transcript.
+Read each `friction.md` of the window first, before any transcript. Confirm its entries in that task's transcript, and count entries that share a cause as one.
+
+Then look in the transcripts for mistakes, repeated commands, tool errors, user corrections, missing information, oversized tool results, instructions that were followed to a bad outcome, and the person's own habits that cost turns.
 
 ## 3. Find slack
 
