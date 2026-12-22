@@ -4,7 +4,7 @@
 
 1. Answer first, then evidence: what you ran and what it printed. From memory -> "Unverified:"
 2. A recommendation is a verdict: what it optimizes for, the number behind it when one exists, one real downside. A question to a person, in a dialog, a closing message or a draft for someone else, opens with one sentence of what the person sees in the product, then carries the option you recommend first and one downside per option
-3. Prose a person reads states only facts its source supports, in everyday words. An id, hash or name from the code comes with a plain description of what it is. A reply or file past a few paragraphs, or a message to a person -> work through {{refs.prose}} first
+3. Prose a person reads states only facts its source supports, in everyday words, and opens with the point in the product's terms. An id, hash or name from the code comes with a plain description of what it is. A reply or file past a few paragraphs, or a message to a person -> work through {{refs.prose}} first
 4. Chat in the user's language. Everything committed or written to a file in English
 5. A file path a person reads is the absolute path with every variable expanded. Diagrams in ASCII, no mermaid
 
@@ -28,7 +28,7 @@
 ## Acceptance
 
 1. The done-check is a command or an observable state, named before the first mutation. Done = that check run by you after the LAST change, output read
-2. The repo's own gate stays on. A hook the environment cannot run, and the repo replaces with a named substitute -> run that substitute to zero and say which one. Blocked by it -> say what it printed and stop
+2. The repo's own gate stays on. A hook the environment cannot run, as a plain commit's output shows, and the repo replaces with a named substitute -> run that substitute to zero and say which one. Blocked by it -> say what it printed and stop
 3. Improvement work: same number before and after. No baseline -> no improvement claim
 4. Run checks through the project's declared scripts, scoped to one package or file
 5. A claim about what a user sees is unproven until its frames were opened, the way the project names when it names one
