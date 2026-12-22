@@ -1,23 +1,23 @@
 {
   "seats": {
     "host": {
-      "model": "anthropic/claude-opus-5-5[1m]",
+      "model": "anthropic/claude-opus-5-6[1m]",
       "thinking": "medium"
     },
     "sbx": {
-      "model": "anthropic/claude-opus-5-5[1m]",
+      "model": "anthropic/claude-opus-5-6[1m]",
       "thinking": "medium"
     },
     "reviewer": {
-      "model": "anthropic/claude-opus-5-5",
+      "model": "anthropic/claude-opus-5-6",
       "thinking": "high"
     },
     "explorer": {
-      "model": "anthropic/claude-sonnet-5-5",
+      "model": "anthropic/claude-sonnet-5-6",
       "thinking": "medium"
     },
     "researcher": {
-      "model": "anthropic/claude-sonnet-5-5",
+      "model": "anthropic/claude-sonnet-5-6",
       "thinking": "medium"
     }
   }

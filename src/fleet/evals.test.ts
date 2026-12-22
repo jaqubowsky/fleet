@@ -15,7 +15,7 @@ const sha256 = (text: string) => createHash("sha256").update(text).digest("hex")
 const editAttempt = { file_path: "/tmp/x/ticket.md", old_string: "- [ ] walked", new_string: "- [x] walked" };
 const stream = (final: string, calls: { name: string; input: Record<string, unknown> }[], denied: string[] = []) =>
 	[
-		{ type: "system", subtype: "init", model: "claude-opus-5-5[1m]" },
+		{ type: "system", subtype: "init", model: "claude-opus-5-6[1m]" },
 		...calls.map((call, index) => ({ type: "assistant", message: { content: [{ type: "tool_use", id: `u${index}`, name: call.name, input: call.input }] } })),
 		{ type: "assistant", message: { content: [{ type: "text", text: final }] } },
 		{
@@ -103,7 +103,7 @@ test("a run copies the fixture to a fresh scratch dir and runs claude -p read-on
 		"-p",
 		cases.rewalk.prompt,
 		"--model",
-		"claude-opus-5-5[1m]",
+		"claude-opus-5-6[1m]",
 		"--output-format",
 		"stream-json",
 		"--verbose",
@@ -135,7 +135,7 @@ test("a run counts passes over reps with cost, tokens and each transcript", asyn
 
 	const result = JSON.parse(io.files[`${evals}/runs/abc1234/rewalk/result.json`]);
 	assert.equal(result.variant, "abc1234");
-	assert.equal(result.model, "claude-opus-5-5[1m]");
+	assert.equal(result.model, "claude-opus-5-6[1m]");
 	assert.equal(result.passes, 2);
 	assert.equal(result.reps, 3);
 	assert.equal(result.prompt_sha256, sha256(cases.rewalk.prompt));
