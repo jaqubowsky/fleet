@@ -54,10 +54,16 @@ def fix_user(data):
         changes.append(f"{LSP_PLUGIN} enabled (it was installed but off)")
 
     model, effort = seat("host")
-    for key, value in (("model", model), ("effortLevel", effort)):
-        if data.get(key) != value:
-            data[key] = value
-            changes.append(f"{key} set to {value} from the host seat")
+    canonical = model.removesuffix("[1m]")
+    if data.get("model") != model:
+        data["model"] = model
+        changes.append(f"model set to {model} from the host seat")
+
+    saved = data.setdefault("modelSettings", {}).setdefault(canonical, {})
+    if "effortLevel" in data or saved.get("effortLevel") != effort:
+        data.pop("effortLevel", None)
+        saved["effortLevel"] = effort
+        changes.append(f"effort of {canonical} set to {effort} from the host seat")
 
     return changes
 

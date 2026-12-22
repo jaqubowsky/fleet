@@ -32,14 +32,19 @@ kept = {
     "enabledPlugins": {align.LSP_PLUGIN: True},
 }
 model, effort = align.seat("host")
-data = {**kept, "model": next(name for name in ("opus", "sonnet") if name != model), "effortLevel": next(level for level in ("low", "high") if level != effort)}
+canonical = model.removesuffix("[1m]")
+other = next(level for level in ("low", "high") if level != effort)
+picked = {"claude-haiku-5-5": {"effortLevel": "high"}}
+data = {**kept, "model": next(name for name in ("opus", "sonnet") if name != model), "effortLevel": other, "modelSettings": {**picked, canonical: {"effortLevel": other, "autoCompactWindow": 200000}}}
 changes = align.fix_user(data)
 
 check("host seat model reaches the user settings", data["model"] == model)
-check("host seat effort reaches the user settings", data["effortLevel"] == effort)
+check("host seat effort is saved under the model, where Claude Code reads it", data["modelSettings"][canonical] == {"effortLevel": effort, "autoCompactWindow": 200000})
+check("the ignored top-level effort is gone", "effortLevel" not in data)
+check("an effort saved for another model survives", data["modelSettings"]["claude-haiku-5-5"] == picked["claude-haiku-5-5"])
 check("both changes are reported", len([c for c in changes if "host seat" in c]) == 2)
 check("every other key survives", all(data[key] == value for key, value in kept.items()))
-check("nothing else is invented", set(data) == set(kept) | set(align.load(align.HOST_SETTINGS)) | {"model", "effortLevel", "$schema"})
+check("nothing else is invented", set(data) == set(kept) | set(align.load(align.HOST_SETTINGS)) | {"model", "modelSettings", "$schema"})
 check("an aligned file reports no change", align.fix_user(json.loads(json.dumps(data))) == [])
 
 guard = data["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
