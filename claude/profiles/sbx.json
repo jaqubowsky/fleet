@@ -59,6 +59,7 @@
   },
   "model": "{{models.sbx}}",
   "effortLevel": "{{thinking.sbx}}",
+  "promptCacheTtl": "1h",
   "autoCompactEnabled": true,
   "remoteControlAtStartup": false,
   "autoMemoryEnabled": false,
