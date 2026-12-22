@@ -104,6 +104,8 @@ test("a run copies the fixture to a fresh scratch dir and runs claude -p read-on
 		cases.rewalk.prompt,
 		"--model",
 		"claude-opus-5-6[1m]",
+		"--effort",
+		"medium",
 		"--output-format",
 		"stream-json",
 		"--verbose",
@@ -210,7 +212,7 @@ test("compare marks a case whose fixture changed between the variants as not com
 	assert.deepEqual(io.lines, ["case   base  next", "plain  3/3   3/3   control, not comparable: prompt, check or fixture differs"]);
 });
 
-test("a run points the rendered rules' ~/.claude paths at the eval config dir and keeps the variant's effort and memory settings", async () => {
+test("a run points the rendered rules' ~/.claude paths at the eval config dir and keeps the variant's memory setting", async () => {
 	const { io } = evalIo([stream("criterion 2 only", [])]);
 	const written: Record<string, string> = {};
 	const write = io.write;
@@ -224,7 +226,7 @@ test("a run points the rendered rules' ~/.claude paths at the eval config dir an
 	const core = Object.entries(written).find(([path]) => path.endsWith("/home/rules/core.md"))![1];
 	assert.match(core, new RegExp(`${config}/refs/prose\\.md`));
 	assert.doesNotMatch(core, /~\/\.claude\//);
-	assert.deepEqual(JSON.parse(io.files[`${config}/settings.json`]), { effortLevel: "medium", autoMemoryEnabled: false });
+	assert.deepEqual(JSON.parse(io.files[`${config}/settings.json`]), { autoMemoryEnabled: false });
 });
 
 test("a rep whose claude fails or ends in error is recorded as an error, its scratch dir removed, and the batch goes on", async () => {

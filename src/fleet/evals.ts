@@ -93,8 +93,8 @@ function renderInto(root: string, config: string, io: Io): void {
 		io.remove(`${config}/${name}`);
 		io.run("cp", ["-R", `${stage}/home/${name}`, `${config}/${name}`]);
 	}
-	const { effortLevel, autoMemoryEnabled } = JSON.parse(need(io, `${stage}/context/settings.json`)) as Record<string, unknown>;
-	io.write(`${config}/settings.json`, `${JSON.stringify({ effortLevel, autoMemoryEnabled }, null, 2)}\n`);
+	const { autoMemoryEnabled } = JSON.parse(need(io, `${stage}/context/settings.json`)) as Record<string, unknown>;
+	io.write(`${config}/settings.json`, `${JSON.stringify({ autoMemoryEnabled }, null, 2)}\n`);
 	io.remove(stage);
 }
 
@@ -108,7 +108,7 @@ export async function evalRun(input: EvalInput, io: Io): Promise<void> {
 	if (!io.stat(config)) throw new Error(`${config} is not logged in yet: run CLAUDE_CONFIG_DIR=${config} claude once and /login`);
 	const cases = input.cases.map((id) => loadCase(evals, id, io));
 	const variant = harnessStamp(input.root, kind, io);
-	const model = seatTokens(io, input.root, kind.name)["models.sbx"];
+	const { "models.sbx": model, "thinking.sbx": effort } = seatTokens(io, input.root, kind.name);
 	renderInto(input.root, config, io);
 	for (const one of cases) {
 		const out = `${evals}/runs/${variant}/${one.id}`;
@@ -121,7 +121,7 @@ export async function evalRun(input: EvalInput, io: Io): Promise<void> {
 				io.remove(scratch);
 				io.mkdir(scratch);
 				io.run("cp", ["-R", `${one.dir}/fixture/.`, scratch]);
-				const stream = io.capture("claude", ["-p", one.prompt, "--model", model, "--output-format", "stream-json", "--verbose", "--permission-mode", "default", "--allowedTools", READ_ONLY_TOOLS.join(",")], { cwd: scratch, env: { CLAUDE_CONFIG_DIR: config } });
+				const stream = io.capture("claude", ["-p", one.prompt, "--model", model, "--effort", effort, "--output-format", "stream-json", "--verbose", "--permission-mode", "default", "--allowedTools", READ_ONLY_TOOLS.join(",")], { cwd: scratch, env: { CLAUDE_CONFIG_DIR: config } });
 				io.write(`${out}/${rep}.jsonl`, stream);
 				const { calls, text, error, ...spent } = transcript(stream);
 				const failed = one.expect.filter((entry) => !holds(entry, calls, text));
