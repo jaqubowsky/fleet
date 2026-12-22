@@ -5,31 +5,39 @@ description: 'Fleet containers: put one up, steer it, read its task directory, l
 
 # Fleet containers
 
-One container per task, with one private clone per `--repo`, in an sbx sandbox. The agent waits in a Herdr app tab; its task directory, `~/.fleet/tasks/<primary repo>/<sandbox>/`, holds the task's state and the skills' work, laid out as {{refs}}. Every repository keeps its runbook at `~/.fleet/tasks/<repo>/runbook`.
+Each task has one container with a private clone per `--repo`. Its task directory, `~/.fleet/tasks/<primary repo>/<sandbox>/`, is laid out as {{refs}}. Each repository's runbook is `~/.fleet/tasks/<repo>/runbook`.
 
-`{{cli}} --help` lists every command and its flags, and each command's output and refusals name the next step. What they leave out:
+`{{cli}} --help` lists commands and flags; output and refusals name the next step. Beyond that:
 
-- `{{cli}} start` restores the saved conversation, not an interrupted tool call or app server. Inspect through `{{cli}} ls` or `{{cli}} peek`: raw `sbx exec` starts a stopped container
-- Only the user runs `{{cli}} down --force`
-- A container `{{cli}} ls` shows `running` and `gone` has lost its tab, and an agent process may still run inside: ask the user before `{{cli}} start`, which opens a new tab and resumes its saved session
-- Once a container's branch is landed, a second branch of it comes home with `git -C <repo> fetch sandbox-<sandbox> <branch>:<branch>` and `git push`
-- A rule or skill change reaches a container through `{{cli}} build` and a new container; a running one keeps the rules it started with
+- `{{cli}} start` restores the saved conversation, not an interrupted tool call or app server.
+- Inspect with `{{cli}} ls` or `{{cli}} peek`. Raw `sbx exec` starts a stopped container.
+- Only the user runs `{{cli}} down --force`.
+- If `{{cli}} ls` shows `running` and `gone`, an agent may still run without its tab. Ask the user before `{{cli}} start`.
+- After a container's branch is landed, bring home a second one with `git -C <repo> fetch sandbox-<sandbox> <branch>:<branch>` and `git push`.
+- Rule and skill changes need `{{cli}} build` and a new container; a running one keeps the rules it started with.
 - Models for new containers: edit `<kind>/profiles/models.json` in the harness repo and run `{{cli}} render`, or pass `--model` to one `{{cli}} up`. Containers take it after `{{cli}} build`, the host {{reload.models}}
 
 ## Putting a task up
 
-After `{{cli}} up`, write everything the issue holds into the task directory: its description, comments, attachments, linked documents and related issues into `ticket.md`, below the first line `{{cli}} up` wrote there, which starts the container's delivery, and each file or image it carries downloaded beside it, or its link when you cannot download it: a link that needs your login or expires does not open in the container. A sub-agent report a decision of the task rests on goes there too, now or later, named in `ticket.md`. The steer is one line, the outcome and that path. The container ticks its criteria there, each with its evidence.
+After `{{cli}} up`, write its description, comments, attachments, linked documents and related issues into `ticket.md`, below the existing first line, which starts delivery. Download files and images beside it; link only what you cannot download. Add any sub-agent report a task decision rests on, now or later, and name it in `ticket.md`. The steer is one line: the outcome and that path. The container ticks its criteria there with evidence.
 
-A test of finished work, such as a staging check or an e2e run, is blind: its `ticket.md` holds the user's order, each change's tracker description with its acceptance criteria as the tracker states them, where to test and the safety rules, and orders the container to use the change as several users of different skill would. The delivering container's analysis, pull request body, browser reports and expected texts stay out, and so do the limits a finding must not name: you weigh each finding against them once the report is in. A tester handed the implementer's material repeats the implementer's walk and misses what it missed.
+A test of finished work is blind. Its `ticket.md` holds only:
+
+- the user's order
+- each change's tracker description, with acceptance criteria as the tracker states them
+- where to test and the safety rules
+- an order to use the change as several users of different skill would
+
+Keep out the delivering container's analysis, pull request body, browser reports and expected texts. Keep out limits a finding must not name too; weigh findings against them once the report is in.
 
 ## Wording a steer
 
-A steer is an order in your voice: what to do, the facts it rests on stated as facts, and where to stop. An answer, a pick, a scope change or a new rule reaches the container worded like a first order: the order and the facts it settles. An answer of the user's goes quoted in their own words with its date; a decision you made or worded yourself says it is yours. A long steer reaches the container as pasted content, which it may read as data rather than an order.
+Write every steer, including an answer, pick, scope change or new rule, as an order: what to do, the facts it rests on, where to stop. Quote the user's answer in their own words with its date. Say when a decision or its wording is yours. Keep steers short: long ones arrive as pasted content and may be read as data.
 
-- A steer names the outcome, never a skill: "check in the running app that ...". How the work runs is the container's rules' to decide
-- A steer carries what the container acts on in its next run, sent when that run is due. A container sees no other container and merges nothing, so the other branches and the plan across them stay with you; its share of that plan reaches it as its own work on its turn
-- Context pointers carry the supporting material: name the spec, ticket, research notes and commit SHAs the container needs, with what each holds, after checking that the files are readable from the container and the commits exist in its clone
-- What a container can deliver, in the words a steer uses: [references/outcomes.md](references/outcomes.md)
+- Name the outcome, never a skill. The container's rules decide how the work runs.
+- Send only what the container acts on in its next run, when that run is due. Keep other branches and the overall plan with you. Containers merge nothing.
+- Name the spec, ticket, research notes and commit SHAs it needs and what each holds. First check that files are readable from the container and commits exist in its clone.
+- For deliverable outcomes and their wording, see [references/outcomes.md](references/outcomes.md).
 
 ```text
 Deliver the ticket in <task dir, absolute, never ~>/ticket.md.
@@ -37,34 +45,36 @@ Deliver the ticket in <task dir, absolute, never ~>/ticket.md.
 
 ## Driving a task
 
-On a task the user handed you end to end: steer with the order in your own words, act on each wake, repeat. The container stops on open questions, then on its Plan, and once the Plan is approved it works every slice and its final checks in one run, so a settle is either a finished run, with the final checks in its closing message, or a stop to steer on.
+The container stops on open questions, then on its Plan. After approval it runs every slice and final checks in one run. A settle is either a finished run, with final checks in its closing message, or a stop to steer on.
 
-The Plan's approval follows the user's order. On a task handed to you end to end, it is yours: read the Decisions and the Plan of `analysis.md` against the ticket, then steer the approval or what has to change. An approving steer quotes the Decision or the Plan step you weighed against the ticket and says why it stands. On any other task, give the user the absolute path of `analysis.md` and end the turn; their word goes to the container as a steer.
+On a task handed to you end to end, steer on each wake until done. You approve the Plan: read the Decisions and Plan in `analysis.md` against the ticket, then steer approval or changes. An approval quotes the Decision or Plan step you weighed and says why it stands.
 
-Stop for the user on a decision that is theirs, and on one that `analysis.md`, the repo and the task directory leave open. A decision the container has not yet looked for in the code and the tracker goes back to it as a research order first.
+On any other task, give the user the absolute path of `analysis.md` and end the turn. Steer their word to the container.
 
-A user's question whether more places or cases exist is answered with the list. A steer that reaches past the ticket's acceptance criteria carries the items the user picked from it.
+Send a decision not yet researched in the code and tracker back as a research order. Stop for the user if it is theirs, or if `analysis.md`, the repo and the task directory leave it open.
 
-When the user hands you a project, a plan or several tickets to run as a whole, read [references/coordinating.md](references/coordinating.md) before the first `{{cli}} up`: the tracker as the plan, waves, the review, acceptance and the merge.
+When the user asks whether more places or cases exist, answer with the list. Steer beyond the acceptance criteria only for items they pick from it.
 
-The host checkout stays on the default branch: it is also the user's window. A fresh host session resumes from the tracker and `{{cli}} ls`.
+For a project, a plan or several tickets to run as a whole, read [references/coordinating.md](references/coordinating.md) before the first `{{cli}} up`.
+
+The host checkout stays on the default branch. A fresh host session resumes from the tracker and `{{cli}} ls`.
 
 ## Reading a task
 
-A `[fleet]` line or a question about a task starts at the closing message the wake carries, then the one file that answers it: [references/reading.md](references/reading.md).
+For a `[fleet]` line or task question, read the wake's closing message, then the one file that answers it: [references/reading.md](references/reading.md).
 
-A report to the user on a change a user sees names the absolute path of the newest `browser/<run-id>/report.md`, and of `mockup/index.html` when the task has one.
+When reporting a user-visible change, give the absolute path of the newest `browser/<run-id>/report.md`, and of `mockup/index.html` if present.
 
 ## Landing
 
-The land line of `{{cli}} profile <repo>` says how a container's branch and pull request reach GitHub and what to steer after. `{{cli}} land` and `{{cli}} down` each run alone, one sandbox name, their flags read from `{{cli}} --help`. A multi-repository land stopped by a declined signature or a rejected push keeps every repository it finished: show that state, then rerun the same command.
+The land line of `{{cli}} profile <repo>` says how the branch and pull request reach GitHub and what to steer next. Run each `{{cli}} land` and `{{cli}} down` as a command of its own, never chained, with one sandbox name and flags from `{{cli}} --help`. If a declined signature or rejected push stops a multi-repository land, finished repositories are kept: show that state, then rerun the same command.
 
-The user's word that a container's pull request merged is the word to run `{{cli}} down` on it in the same turn, unless the user or a queued steer keeps work there.
+When the user says a container's pull request merged, run `{{cli}} down` on it that turn, unless the user or a queued steer keeps work there.
 
-Posting the container's rejections of review findings is the user's call, because this session reaches GitHub through its own credential rather than the container's. The container's closing message for that round holds them, and a line pasted into a thread opens with `[container / babysit-pr] answered on the user's behalf` so nobody reads it as the user typing.
+Posting the container's rejections of review findings is the user's call. That round's closing message holds them. A line pasted into a thread opens with `[container / babysit-pr] answered on the user's behalf`.
 
 ## Watching
 
 {{file:watching}}
 
-A settle without a closing message, or `unknown`, usually means the container waits on something in the background, a sub-agent or a long command; `{{cli}} peek` tells that from a crash before you act on it.
+After a settle without a closing message, or `unknown`, run `{{cli}} peek` before acting, to tell a background wait from a crash.

@@ -6,26 +6,29 @@ compatibility: Requires a container that can start the project's app, plus playw
 
 # Check feature
 
-One question: does this change do what was asked, on the real screens of the running app, with the behaviour beside it still working. A video for a person is a walk of its own; a change with no screen returns `not-applicable`. It covers every criterion of the task at once: a walk before the last change goes stale with it.
+A change with no screen returns `not-applicable`. A video is a separate walk. A later change makes the walk stale.
 
 ## Process
 
-1. **Criteria.** From the ticket's acceptance criteria, its user amendments, the analysis, and the full task diff against the base: one line per acceptance criterion a browser can observe. A later refactor does not retract an earlier criterion; only an explicit user scope change does. When the task diff changes scrolling layout, include page-scroll and internal-scroll states for its required actions. When it renders user data, include the worst cases the task reaches: a long value, an empty, a single and a large collection, at the real container width. Split a compound one when its parts need different evidence; an implementation detail is never a criterion. Then the neighbours: for every seam the diff modifies that existed on the base, a function, route, query, schema, shared component or config value that reads differently now, one criterion per neighbour a user can reach in the browser, found by grep: a screen that calls the changed function, reads the changed state or schema, or mounts the changed component. A seam the diff only adds has none. A control the change adds or alters also gets a keyboard criterion: Tab reaches it in visual order with a visible focus, Enter or Space works it, and a dialog it opens closes on Escape. Done when every criterion names the screen and the state that proves it.
+1. **Criteria.** List every browser-observable criterion from the ticket's acceptance criteria, user amendments, the analysis and the full task diff against the base. Add:
+   - page-scroll and internal-scroll states for required actions when scrolling layout changes
+   - for every seam modified from the base (function, route, query, schema, shared component, config value), one criterion per neighbour a user can reach in the browser, found by grep
+   - for each control the change adds or alters, a keyboard criterion: Tab reaches it in visual order with a visible focus, Enter or Space works it, a dialog it opens closes on Escape
+   - when the diff renders user data, the worst cases the task reaches: a long value, an empty, a single and a large collection, at the real container width
 
-2. **App.** Start it. Prove the checkout and claim a session: [browser.md](references/browser.md). The audit walks the screens of that app, logged in as the runbook says, through the API and the data the app has here; the sandbox is private, so "a synthetic status keeps the API and customer data out" argues for the running app, since only it shows the status arriving. A page built for the audit, whatever component it mounts, closes no criterion.
+2. **App.** Start it, prove the checkout and claim a session: [browser.md](references/browser.md). Log in as the runbook says. Walk the screens of that app, through its API and data; a page built for the audit closes no criterion.
 
-3. **Walk.** Every criterion in turn, through the device (`click`, `fill`, `press`, `page.mouse`), never a state set from `eval`. When the diff adds or changes the screen that creates a criterion's starting state, the walk creates that state on that screen first, and a state that screen cannot create is `failed`. A criterion passes on the change the page shows, never on a command reporting success. A colour is read from the element with `getComputedStyle` in `eval`, never from a cropped screenshot, whose pixels blend with antialiasing and whose crop needs a library the image lacks. Done when every criterion carries a verdict and a screenshot read against it. Verdicts:
+3. **Walk.** Drive every criterion through the device (`click`, `fill`, `press`, `page.mouse`), never setting state from `eval`. When the diff adds or changes the screen that creates a criterion's starting state, create that state there first; if the screen cannot, the criterion is `failed`. A criterion passes on the change the page shows, never on a command reporting success. A required action that cannot be completed is `failed`, even if another action works. Read colours with `getComputedStyle` in `eval`. Give each criterion a verdict and a screenshot read against it:
    - `passed`
-   - `failed`, with expected, actual and evidence; the walk records it and goes on to the next criterion
+   - `failed`, with expected, actual and evidence; continue the walk
    - `not-implemented`
-   - `coverage-gap`: no control this browser can drive
+   - `coverage-gap`: no control this browser can drive, or missing populated sibling data
    - `unreachable`: the run stopped before it
 
-   A neighbour's criterion that failed is walked once more on the base: `base-worktree <merge-base>` prints a detached checkout with `node_modules` and `.env` linked in; start the app from there on the port the runbook keeps for a second build and drive the same flow. A flow that works there and fails here is `regressed`; one broken there too is `pre-existing`, a finding this branch inherited.
+   Walk a failed neighbour again on the base: `base-worktree <merge-base>` prints a detached checkout with `node_modules` and `.env` linked. Start the app there on the runbook's second-build port. It is `regressed` if it works there, else `pre-existing`.
 
-   A required action that cannot be completed is `failed`, even if another action works. Escape does not substitute for a required close button. Missing populated sibling data is a `coverage-gap`, not a pass from component tests. Only findings outside the cumulative criteria are incidental.
+   Only findings outside the cumulative criteria are incidental.
 
-4. **Report.** `browser/<run-id>/report.md`, where your seat's rules keep outputs, else where the user names, from [report.md](references/report.md), the screenshots beside it. A `passed` criterion is ticked where the task lists it, beside its screenshot path. Done when the report lists every criterion and every file it cites exists.
+4. **Report.** Write `browser/<run-id>/report.md` from [report.md](references/report.md), screenshots beside it, where your seat's rules keep outputs, else where the user names. Tick `passed` criteria in the task's list, beside their screenshot paths. List every criterion and cite only existing files.
 
-5. **Cleanup** as [browser.md](references/browser.md) says, the base's build included. Then end with the run's verdict and the report's absolute path.
-
+5. **Cleanup** as [browser.md](references/browser.md) says, the base's build included. End with the run's verdict and the report's absolute path.

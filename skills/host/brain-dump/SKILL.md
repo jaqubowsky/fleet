@@ -21,17 +21,9 @@ Input: the text the user appended after this skill. Decide the capture mode by i
 
 ## 2. YouTube link
 
-Audio + Whisper is the default. YouTube auto-captions are raw ASR and carry proper-noun
-errors ("charge pt" for ChatGPT, "Mid Journey" for Midjourney) that propagate into wiki pages.
-
-1. Get the title: `yt-dlp --print "%(title)s" <url>`.
-2. Fetch subtitles without downloading the video:
-   `yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "pl,en"
-   -o "$TMPDIR/yt-%(id)s" <url>`
-3. Strip VTT timestamps/tags and collapse duplicate lines into plain
-   readable text; save it with the title and URL in the origin header.
-4. If yt-dlp is unavailable, say so and ask the user to install it or paste
-   the transcript.
+Transcribe the audio on this machine with Whisper into a file in `raw/inbox/`. YouTube's own captions
+misspell proper nouns ("charge pt" for ChatGPT) and the errors reach the wiki pages. Put the title,
+`yt-dlp --print "%(title)s" <url>`, and the URL in the origin header.
 
 ## 3. Local PDF file (path ending in .pdf)
 
