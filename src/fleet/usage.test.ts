@@ -93,6 +93,16 @@ test("a Claude transcript is priced from its tokens", () => {
 	assert.ok(Math.abs(summary.totals.cost - (4 + 2 + 0.2 + 2.5 + 4 + 2)) < 1e-9, String(summary.totals.cost));
 });
 
+test("Opus 5.6 and Sonnet 5.6 turns are priced on their own cards", () => {
+	const turn = (id: string, model: string) =>
+		JSON.stringify({ type: "assistant", timestamp: "2026-12-22T12:00:00Z", message: { id, role: "assistant", model, usage: { input_tokens: 1_000_000, output_tokens: 100_000, cache_read_input_tokens: 1_000_000 }, content: [] } });
+	const transcript = [turn("a", "claude-opus-5-6[1m]"), turn("b", "claude-sonnet-5-6")].join("\n");
+
+	const summary = summarize(parseEntries(transcript));
+
+	assert.ok(Math.abs(summary.totals.cost - (4 + 2 + 0.2 + 2 + 1 + 0.1)) < 1e-9, String(summary.totals.cost));
+});
+
 const haikuTurn = (usage: object) =>
 	JSON.stringify({ type: "assistant", timestamp: "2026-11-03T12:00:00Z", message: { id: "h", role: "assistant", model: "claude-haiku-5-5", usage, content: [] } });
 
