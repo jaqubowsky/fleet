@@ -271,26 +271,6 @@ test("claude agents and container settings take their seat's model and effort", 
 	});
 });
 
-test("the container's advisor follows the advisor seat of models.json", () => {
-	const io = fakeIo(
-		sources({
-			"read /root/claude/profiles/models.json": JSON.stringify({
-				seats: {
-					sbx: { model: "anthropic/claude-haiku-5-5", thinking: "medium" },
-					advisor: { model: "anthropic/claude-sonnet-5-5", thinking: "medium" },
-				},
-			}),
-			"read /root/claude/profiles/sbx.json": readFileSync(join(root, "claude/profiles/sbx.json"), "utf8"),
-			"read /root/src/compaction.json": readFileSync(join(root, "src/compaction.json"), "utf8"),
-		}),
-		SEATS.claude,
-	);
-
-	render({ root: "/root", agent: "claude", seat: "container", out: "/stage" }, io);
-
-	assert.equal(JSON.parse(io.files["/stage/context/settings.json"]!).advisorModel, "claude-sonnet-5-5");
-});
-
 test("a skill, rule or agent gone from the sources is gone from the home after the next render", () => {
 	const io = fakeIo(sources(), SEATS.claude);
 	io.files["/home/skills/retired/SKILL.md"] = "old";
@@ -1243,7 +1223,7 @@ for (const name of Object.keys(KINDS) as (keyof typeof KINDS)[]) {
 
 const compaction = JSON.parse(readFileSync(join(root, "src/compaction.json"), "utf8"));
 
-test("claude host and container compact on their own at the one compaction point, and the container asks fable for advice", () => {
+test("claude host and container compact on their own at the one compaction point", () => {
 	const host = JSON.parse(readFileSync(join(root, "claude/profiles/host.json"), "utf8"));
 	renderSeats("claude", (out) => {
 		const container = JSON.parse(rendered(out, "container", "context/settings.json"));
@@ -1253,7 +1233,6 @@ test("claude host and container compact on their own at the one compaction point
 		assert.equal(host.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW, "{{compaction.tokens}}");
 		assert.equal(container.autoCompactEnabled, true);
 		assert.equal(container.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW, "400000");
-		assert.equal(container.advisorModel, "claude-fable-5-2");
 		assert.ok(rendered(out, "container", "home/fleet/src/compaction.json"));
 	});
 });

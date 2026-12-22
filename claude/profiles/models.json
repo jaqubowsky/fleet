@@ -8,10 +8,6 @@
       "model": "anthropic/claude-opus-5-5[1m]",
       "thinking": "medium"
     },
-    "advisor": {
-      "model": "anthropic/claude-fable-5-2",
-      "thinking": "medium"
-    },
     "reviewer": {
       "model": "anthropic/claude-opus-5-5",
       "thinking": "high"
