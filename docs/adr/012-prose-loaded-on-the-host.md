@@ -10,4 +10,4 @@ For pi and Claude alike, the host seat loads `rules/refs/prose.md` as one of its
 
 ## Consequences
 
-Every host session carries about 1300 more words of rules. A container's context stays as it was, so its closing messages still depend on the pointer. Whether loading the catalogue lowers the share of turns asking what a reply meant is measured by the next audit against 5 in 110.
+Every host session carries about 300 more words of rules. A container's context stays as it was, so its closing messages still depend on the pointer. Whether loading the catalogue lowers the share of turns asking what a reply meant is measured by the next audit against 5 in 110.
